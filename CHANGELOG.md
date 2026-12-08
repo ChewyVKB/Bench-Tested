@@ -5,6 +5,7 @@ All notable changes to Bench Tested are listed here.
 ## [Unreleased]
 
 ### Added
+- **Arch-based systems (Arch, CachyOS, EndeavourOS, Manjaro).** The installer uses `pacman` with Arch's package names, turns on CUPS, installs Dymo's driver from the AUR when `paru` or `yay` is present, and uses Arch's `uucp` group for serial devices. In-app install buttons and hints use the right commands for the system, and certificates find the DejaVu fonts in Arch's font folder.
 - Dictation mics: Olympus RecMic models (USB vendor `07b4`, e.g. RM-4010P) are detected.
 - **Test certificates.** A PDF for every unit, pass or fail:
   - asset tag (scanned into the Asset tag box with any scanner, or typed) and certificate number

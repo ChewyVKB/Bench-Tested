@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2f80ed"></a>
-  <img alt="Platform: Ubuntu 22.04+" src="https://img.shields.io/badge/platform-Ubuntu%2022.04%2B-e95420">
+  <img alt="Platform: Ubuntu, Arch, CachyOS" src="https://img.shields.io/badge/platform-Ubuntu%20%7C%20Arch%20%7C%20CachyOS-e95420">
   <img alt="Python 3 + GTK 3" src="https://img.shields.io/badge/python-3%20%2B%20GTK%203-3776ab">
   <a href="CHANGELOG.md"><img alt="Version 2.0" src="https://img.shields.io/badge/version-2.0-27ae60"></a>
 </p>
@@ -90,7 +90,7 @@ Each test label carries the model, serial number, date and time, a scannable bar
 
 ## Requirements
 
-- Ubuntu 22.04 or newer. Other Debian-based GNOME desktops should work.
+- Ubuntu 22.04 or newer, or an Arch-based system such as CachyOS. Other Debian- and Arch-based desktops should work too.
 - Python 3 with GTK 3. Both come preinstalled on Ubuntu Desktop.
 - The installer adds anything else it needs (`zint`, `sane-utils`, GStreamer, PipeWire tools, `v4l-utils`).
 

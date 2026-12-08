@@ -452,7 +452,7 @@ class CertMixin:
     def cert_create(self, d, r, quiet=False):
         """Build the PDF and add a line to the register. Returns the PDF path or None."""
         if certpdf is None:
-            self.log("Certificates need ReportLab: run ./install.sh again (or: sudo apt install python3-reportlab).")
+            self.log("Certificates need ReportLab: run ./install.sh again (or: " + install_hint("reportlab") + ").")
             return None
         device, details, checks, required, sig, images = r.get("snap") or self.cert_collect(d, r)
         checks = list(checks)

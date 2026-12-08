@@ -45,11 +45,16 @@ def fonts():
     global _FONTS
     if _FONTS:
         return _FONTS
-    base = "/usr/share/fonts/truetype/dejavu/"
+    # DejaVu lives in different folders on Ubuntu (truetype/dejavu) and Arch (TTF)
+    base = next((b for b in ("/usr/share/fonts/truetype/dejavu/", "/usr/share/fonts/TTF/",
+                             "/usr/share/fonts/dejavu-sans-fonts/", "/usr/share/fonts/dejavu/")
+                 if os.path.exists(b + "DejaVuSans.ttf")), "/usr/share/fonts/truetype/dejavu/")
+    mono = next((b for b in (base, "/usr/share/fonts/dejavu-sans-mono-fonts/")
+                 if os.path.exists(b + "DejaVuSansMono.ttf")), base)
     try:
         pdfmetrics.registerFont(TTFont("BT-Sans", base + "DejaVuSans.ttf"))
         pdfmetrics.registerFont(TTFont("BT-Bold", base + "DejaVuSans-Bold.ttf"))
-        pdfmetrics.registerFont(TTFont("BT-Mono", base + "DejaVuSansMono.ttf"))
+        pdfmetrics.registerFont(TTFont("BT-Mono", mono + "DejaVuSansMono.ttf"))
         _FONTS = ("BT-Sans", "BT-Bold", "BT-Mono")
     except Exception:
         _FONTS = ("Helvetica", "Helvetica-Bold", "Courier")

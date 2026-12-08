@@ -333,8 +333,12 @@ def dymo_size_label(w, h, ppd_text=""):
 
 
 def dymo_driver_installed():
-    r = run(["dpkg-query", "-W", "-f=${Status}", "printer-driver-dymo"])
-    return "install ok installed" in r.stdout
+    """Dymo's own CUPS driver (not just CUPS's basic sample one) is available."""
+    if pkg_manager() == "apt":
+        r = run(["dpkg-query", "-W", "-f=${Status}", "printer-driver-dymo"])
+        return "install ok installed" in r.stdout
+    out = run(["lpinfo", "-m"], timeout=120).stdout.lower()
+    return any("dymo" in l and "sample.drv" not in l for l in out.splitlines())
 
 
 def find_dymo_model(product):
@@ -1069,19 +1073,22 @@ class PrinterMixin:
             if queue and not force:
                 return queue
             if not dymo_driver_installed():
-                self.log("Installing the Dymo driver (printer-driver-dymo). Enter your password "
-                         "when asked - this can take a minute…")
-                r = run(["pkexec", "env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install",
-                         "-y", "printer-driver-dymo"], timeout=900)
-                if r.returncode != 0 or not dymo_driver_installed():
-                    err = (r.stderr or r.stdout).strip().splitlines()
-                    self.log("Driver install didn't finish" + (": " + err[-1] if err else ".") +
-                             "\nYou can install it yourself with:  sudo apt install printer-driver-dymo")
+                cmd = install_cmd("dymo")
+                if cmd:
+                    self.log("Installing the Dymo driver. Enter your password when asked - this can "
+                             "take a minute…")
+                    r = run(["pkexec"] + cmd, timeout=900)
+                    if r.returncode != 0 or not dymo_driver_installed():
+                        err = (r.stderr or r.stdout).strip().splitlines()
+                        self.log("Driver install didn't finish" + (": " + err[-1] if err else ".") +
+                                 "\nYou can install it yourself with:  " + install_hint("dymo"))
+                    else:
+                        self.log("Dymo driver installed.")
                 else:
-                    self.log("Dymo driver installed.")
+                    self.log("Dymo's own driver isn't installed. Install it with:  " + install_hint("dymo"))
             model = find_dymo_model(d["product"])
             if not model:
-                self.log("No Dymo driver found. Install it with:  sudo apt install printer-driver-dymo")
+                self.log("No Dymo driver found. Install it with:  " + install_hint("dymo"))
                 return None
             if "sample.drv" in model[0]:
                 self.log("Using CUPS's basic Dymo driver (the full Dymo driver wasn't available).")

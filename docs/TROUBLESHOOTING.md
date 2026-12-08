@@ -58,7 +58,7 @@
 | Scans appear but can't tell scanners apart | Log out and back in so the `input` group takes effect. |
 | Laser scanner won't read the screen | That's normal: laser scanners can't read screens. Use **Print test sheet…** |
 | Only Code 128 is shown | The `zint` tool is missing. Click **Install barcode tool** on the page. |
-| Serial-mode scanner shows nothing | Log out and back in so the `dialout` group takes effect. |
+| Serial-mode scanner shows nothing | Log out and back in so the `dialout` group (`uucp` on Arch/CachyOS) takes effect. |
 
 ## Dictation mics
 
@@ -83,7 +83,7 @@
 | Problem | Fix |
 |---|---|
 | Pad isn't listed | Replug it. Check `lsusb` shows an FTDI device (`0403:6001`). |
-| Pad listed but nothing draws | Log out and back in so the `dialout` group and udev rule take effect. |
+| Pad listed but nothing draws | Log out and back in so the `dialout` group (`uucp` on Arch/CachyOS) and udev rule take effect. |
 | Random lines or a jumpy dot | The pad is being read at the wrong speed. Unplug and replug it. If that doesn't help, [open an issue](https://github.com/ChewyVKB/Bench-Tested/issues) with the model number from the label on the back. |
 | Drawing is upside down | Tick **Upside down**. It's remembered for that model. |
 | An edge never gets ticked | Run the pen slowly right off that edge. If it still won't register, that part of the digitizer may be faulty. |

@@ -90,6 +90,63 @@ def run(cmd, timeout=60, **kw):
         return subprocess.CompletedProcess(cmd, 127, "", str(e))
 
 
+# ------------------------------------------------------------------ which Linux this is
+# Package names differ between Debian/Ubuntu (apt) and Arch/CachyOS (pacman).
+PKG_NAMES = {
+    "gtk": {"apt": "python3-gi gir1.2-gtk-3.0", "pacman": "python-gobject gtk3"},
+    "gstreamer": {"apt": "gir1.2-gstreamer-1.0 gstreamer1.0-plugins-good gstreamer1.0-pipewire",
+                  "pacman": "gstreamer gst-plugins-good gst-plugin-pipewire"},
+    "zint": {"apt": "zint", "pacman": "zint"},
+    "sane": {"apt": "sane-utils libsane1", "pacman": "sane"},
+    "reportlab": {"apt": "python3-reportlab", "pacman": "python-reportlab"},
+    "dymo": {"apt": "printer-driver-dymo", "pacman": None},      # Arch: AUR only (dymo-cups-drivers)
+}
+
+
+def pkg_manager():
+    for pm in ("apt-get", "pacman"):
+        if shutil.which(pm):
+            return "apt" if pm == "apt-get" else "pacman"
+    return None
+
+
+def install_hint(what):
+    """The command to install something on this system, for messages."""
+    pm = pkg_manager()
+    names = PKG_NAMES.get(what, {}).get(pm or "")
+    if pm == "apt" and names:
+        return f"sudo apt install {names}"
+    if pm == "pacman" and names:
+        return f"sudo pacman -S {names}"
+    if pm == "pacman" and what == "dymo":
+        return "paru -S dymo-cups-drivers   (from the AUR; or run ./install.sh again)"
+    return "run ./install.sh again"
+
+
+def install_cmd(what):
+    """A command that installs it without questions (run through pkexec), or None."""
+    pm = pkg_manager()
+    names = PKG_NAMES.get(what, {}).get(pm or "")
+    if not names:
+        return None
+    if pm == "apt":
+        return ["env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y"] + names.split()
+    return ["pacman", "-S", "--needed", "--noconfirm"] + names.split()
+
+
+def serial_group():
+    """The group that owns serial ports: 'dialout' on Debian/Ubuntu, 'uucp' on Arch."""
+    for dev in sorted(glob.glob("/dev/ttyUSB*") + glob.glob("/dev/ttyACM*")) + ["/dev/ttyS0"]:
+        try:
+            import grp
+            name = grp.getgrgid(os.stat(dev).st_gid).gr_name
+        except (OSError, KeyError):
+            continue
+        if name != "root":
+            return name
+    return "uucp" if os.path.exists("/etc/arch-release") else "dialout"
+
+
 class DeviceProblem(Exception):
     """A problem with the device that has a plain-language explanation: shown in the Activity
     log as-is, without a technical traceback."""

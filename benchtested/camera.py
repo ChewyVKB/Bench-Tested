@@ -293,11 +293,10 @@ class CameraMixin:
             self.c_status.set_text("Audio device (speakerphone / conference mic) - no camera. "
                                    "Test it with the audio checks below.")
         elif not s["node"]:
-            self.c_status.set_text("Ubuntu doesn't show a camera for this device yet. Unplug it and plug it "
+            self.c_status.set_text("Linux doesn't show a camera for this device yet. Unplug it and plug it "
                                    "back in; some conference cameras need their own setup app first.")
         elif Gst is None:
-            self.c_status.set_text("Live preview needs GStreamer: sudo apt install gir1.2-gstreamer-1.0 "
-                                   "gstreamer1.0-plugins-good")
+            self.c_status.set_text("Live preview needs GStreamer: " + install_hint("gstreamer"))
         else:
             self.c_status.set_text(f"✔ Camera found ({s['node']}).")
         self._loading = True

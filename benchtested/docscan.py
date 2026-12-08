@@ -228,9 +228,9 @@ class DocScanMixin:
                                    "test-scan it on a Windows or Mac computer, then confirm that in "
                                    "'Create certificate…' below.")
         elif not s["sane"]:
-            self.s_status.set_text("Ubuntu's scanner support doesn't see this scanner. Check it's switched "
-                                   "on, then click 'Look for scanner again'. If it still isn't found, "
-                                   "it may need: sudo apt install sane-utils libsane1")
+            self.s_status.set_text("Linux's scanner support (SANE) doesn't see this scanner. Check it's "
+                                   "switched on, then click 'Look for scanner again'. If it still isn't "
+                                   "found, it may need: " + install_hint("sane"))
         else:
             self.s_status.set_text(f"✔ Ready  (scanner name: {s['sane']})")
             if s["opts"] is None:

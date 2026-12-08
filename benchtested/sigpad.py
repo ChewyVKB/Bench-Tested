@@ -559,7 +559,7 @@ class SigPadMixin:
                 "noperm": ("No permission to read the pad. Run ./install.sh again, then unplug and "
                            "replug the pad." if pad_is_hid(d) else
                            "No permission to read the pad. Log out and back in once after installing "
-                           "(or run 'sudo usermod -aG dialout $USER')."),
+                           f"(or run 'sudo usermod -aG {serial_group()} $USER')."),
                 "noport": "The pad's " + ("USB connection" if pad_is_hid(d) else "serial port") +
                           " isn't there - unplug it and plug it back in.",
                 "gone": "The pad was unplugged.",

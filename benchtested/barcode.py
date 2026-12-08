@@ -639,14 +639,17 @@ class BarcodeMixin:
 
     def install_zint(self):
         self.log("Installing the 'zint' barcode tool - enter your password when asked…")
-        r = run(["pkexec", "env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y", "zint"],
-                timeout=600)
+        cmd = install_cmd("zint")
+        if not cmd:
+            self.log("Install the barcode tool with:  " + install_hint("zint"))
+            return
+        r = run(["pkexec"] + cmd, timeout=600)
         if zint_path():
             self.log("Barcode tool installed.")
             GLib.idle_add(lambda: (self.render_codes(), False)[1])
         else:
             self.log("Couldn't install it: " + ((r.stderr or r.stdout).strip().splitlines() or ["?"])[-1] +
-                     "\nYou can install it yourself with:  sudo apt install zint")
+                     "\nYou can install it yourself with:  " + install_hint("zint"))
 
     def barcode_select(self, d):
         self.b_title.set_markup(f"<big><b>{GLib.markup_escape_text(display_name(d))}</b></big>")
@@ -670,7 +673,7 @@ class BarcodeMixin:
             "noperm": "Scan into the box below. (To tell several scanners apart automatically, run "
                       "'sudo usermod -aG input $USER' once and log out and back in.)",
             "noperm-serial": "No permission for the scanner's serial port. Run "
-                             "'sudo usermod -aG dialout $USER' once, then log out and back in.",
+                             f"'sudo usermod -aG {serial_group()} $USER' once, then log out and back in.",
             "hidpos": "⚠ This scanner isn't sending scans as typing. See 'Factory reset code…'.",
             "gone": "The scanner was unplugged.",
             "error": "Couldn't read this scanner - scan into the box below instead.",

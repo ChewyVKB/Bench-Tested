@@ -519,8 +519,7 @@ def main():
         d.run()
         sys.exit(0)
     if Gtk is None:
-        msg = ("Bench Tested needs GTK for Python. Install it with:\n\n"
-               "    sudo apt install python3-gi gir1.2-gtk-3.0")
+        msg = ("Bench Tested needs GTK for Python. Install it with:\n\n    " + install_hint("gtk"))
         if shutil.which("zenity"):
             subprocess.run(["zenity", "--error", "--width=400", "--text", msg])
         print(msg, file=sys.stderr)
