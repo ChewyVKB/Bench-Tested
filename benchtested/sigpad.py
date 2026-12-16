@@ -109,6 +109,7 @@ def tty_nodes(sysdir):
 COMMON_STTY = ["-cstopb", "raw", "-echo", "clocal", "-hupcl"]
 PAD_PROFILES = [
     ("19200 7O1", ["19200", "cs7", "parenb", "parodd"]),      # T-LBK462-BSB ("TOPAZ..." chip)
+    ("19200 8O1", ["19200", "cs8", "parenb", "parodd"]),      # BSB pads that send 8 data bits + parity
     ("115200 8N1", ["115200", "cs8", "-parenb"]),            # "eSign" pads on a USB-B cable
     ("19200 8N1", ["19200", "cs8", "-parenb"]),
     ("9600 8N1", ["9600", "cs8", "-parenb"]),
@@ -362,8 +363,7 @@ class SigPadMixin:
             # where pens really went before - only for pads with a serial number, which is the
             # only way to know it's the same kind of pad (or the very same unit)
             seen = self.cfg.get("sigpad_area", {}).get(pad_model(d)) if d.get("serial") else None
-            if seen and not pad_area_sane(seen, base):
-                seen = None
+            if seen and pad_area_sane(seen, base):
                 base = [min(base[0], seen[0]), min(base[1], seen[1]), max(base[2], seen[2]), max(base[3], seen[3])]
             s = {"strokes": [], "reader": None, "state": "starting", "points": 0,
                  "bounds": base, "seen": None, "pen_was_down": False, "hover": None,
