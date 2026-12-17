@@ -5,6 +5,7 @@ All notable changes to Bench Tested are listed here.
 ## [Unreleased]
 
 ### Added
+- **Apple Magic Keyboards** (on the cable): an on-screen key map that lights up each key as it's pressed, and the **Bluetooth name** the keyboard stores in itself (a Mac writes names like *John's Magic Keyboard* into it). **Reset name** puts the factory name back, or you can type another; the name before and after goes on the certificate. Only keyboards plugged in by cable are listed, so a keyboard used with the computer over Bluetooth is never touched. The installer adds access for Apple devices on the cable.
 - **Arch-based systems (Arch, CachyOS, EndeavourOS, Manjaro).** The installer uses `pacman` with Arch's package names, turns on CUPS, installs Dymo's driver from the AUR when `paru` or `yay` is present, and uses Arch's `uucp` group for serial devices. In-app install buttons and hints use the right commands for the system, and certificates find the DejaVu fonts in Arch's font folder.
 - Dictation mics: Olympus RecMic models (USB vendor `07b4`, e.g. RM-4010P) are detected.
 - **Test certificates.** A PDF for every unit, pass or fail:

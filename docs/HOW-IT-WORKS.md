@@ -41,6 +41,7 @@ Bench-Tested/
 │   ├── mic.py                # dictation mics
 │   ├── docscan.py            # document scanners
 │   ├── sigpad.py             # Topaz signature pads
+│   ├── keyboard.py           # Apple Magic Keyboards: key map, Bluetooth name
 │   ├── camera.py             # cameras and conference hubs
 │   ├── certs.py              # per-unit test records, asset tags, certificate dialogs
 │   └── certpdf.py            # the certificate PDF (ReportLab)
@@ -126,6 +127,24 @@ Models differ only in port speed:
 A packet can be split across two reports, so the payloads are joined before decoding. These pads report a slightly smaller area (about x 500–2270, y 450–985), so they get their own edge-check limits.
 
 For an unknown serial model, each profile is tried in turn. The first one where at least 80% of packets decode cleanly is kept and remembered for that serial number.
+
+## Apple Magic Keyboards
+
+Listed when an Apple (`05ac`) USB device's product name contains *Magic Keyboard*. Only the USB bus is scanned, so Bluetooth keyboards never appear.
+
+Keys are read from the keyboard's `/dev/input/event*` nodes, grabbed while the page is open. The function row counts either the F-key or the action printed on it, depending on the fn setting.
+
+The Bluetooth name is in two HID feature reports on the first USB interface (`/dev/hidraw*` of interface 0), read and written with `HIDIOCGFEATURE` / `HIDIOCSFEATURE`. Apple doesn't document them; they were worked out on an A1644:
+
+| Report | Size | Content |
+|---|---|---|
+| `0x37` | 66 bytes | `[0x37][length][name, zero-padded]`: the name to use. Writing it renames the keyboard. |
+| `0x34` | 77 bytes | `[0x34][3 bytes][Bluetooth address, 6][3 bytes][name in use, 64]`: follows `0x37` after the keyboard restarts |
+
+- A new keyboard has `0x37` all zeros. Writing zeros back does **not** restore the factory name (the keyboard then broadcasts an empty name), so a reset writes the factory name. That's the USB product name, for example *Magic Keyboard*.
+- The keyboard's Bluetooth is off while the cable is plugged in. The new name is broadcast after it's unplugged and switched off and on.
+- Report `0x35` holds the pairing key of the last Mac and is never read.
+- Access comes from a `uaccess` rule for `hidraw` devices with `SUBSYSTEMS=="usb"` and vendor `05ac`, so Bluetooth keyboards aren't covered.
 
 ## Cameras and conference hubs
 

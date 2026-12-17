@@ -20,7 +20,8 @@ LOGO_PATH = os.path.join(DATA_DIR, "company-logo.png")
 AUTO_CLOSE_SECS = 10          # unplugged this long without a certificate -> certificate made for it
 
 TYPE_NAMES = {"printer": "Label printer", "scanner": "Barcode scanner", "mic": "Dictation microphone",
-              "docscan": "Document scanner", "sigpad": "Signature pad", "camera": "Camera / conference device"}
+              "docscan": "Document scanner", "sigpad": "Signature pad", "camera": "Camera / conference device",
+              "keyboard": "Keyboard"}
 
 # Checks only a person can judge. (name, needed for a PASS)
 MANUAL_CHECKS = {
@@ -30,6 +31,7 @@ MANUAL_CHECKS = {
     "docscan": [("Pages fed without jams or skew", True)],
     "sigpad": [("Pad's own screen shows the ink (LCD models)", False)],
     "camera": [("Picture is clear and in focus", True)],
+    "keyboard": [("No damage to the keys or case", True)],
 }
 
 
@@ -391,6 +393,25 @@ class CertMixin:
             sig = {"strokes": strokes, "bounds": tuple(s["bounds"]),
                    "flip": bool(self.cfg.get("sigpad_flip", {}).get(pad_model(d)))}
         return sig, []
+
+    def _cert_keyboard(self, d, r, device, details, add, marks):
+        from .keyboard import all_keys
+        s = self.kb_info(d)
+        n = s.get("name") or {}
+        if n.get("address"):
+            details.append(("Bluetooth address", n["address"]))
+        if s.get("name_at_start") is not None:
+            details.append(("Bluetooth name when tested", s["name_at_start"] or "(blank)"))
+        final = n.get("set") if n.get("set") is not None else n.get("now")
+        if final is not None:
+            details.append(("Bluetooth name now", final or "(blank)"))
+            add("Bluetooth name is the factory name", final == d["product"],
+                "" if final == d["product"] else f"It's “{final or '(blank)'}” - reset it before selling")
+        total, done = self.kb_counts(d)
+        missing = [lab for lab, codes in all_keys(d) if not s["seen"] & set(codes)]
+        add("All keys work", True if done == total else (False if done else None),
+            f"{done} of {total} keys" + (f" - not pressed: {', '.join(missing[:15])}" if missing and done else ""))
+        return None, []
 
     def _cert_camera(self, d, r, device, details, add, marks):
         s = self.cam_info(d)

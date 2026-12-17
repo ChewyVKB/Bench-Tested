@@ -10,10 +10,11 @@ from .docscan import DocScanMixin
 from .sigpad import SigPadMixin
 from .camera import CameraMixin
 from .certs import CertMixin
+from .keyboard import KeyboardMixin
 
 
 class App(PrinterMixin, BarcodeMixin, MicMixin, DocScanMixin, SigPadMixin, CameraMixin, CertMixin,
-          Gtk.Window if Gtk else object):
+          KeyboardMixin, Gtk.Window if Gtk else object):
     def __init__(self):
         super().__init__(title=APP_TITLE)
         self.set_default_size(1040, 760)
@@ -38,6 +39,7 @@ class App(PrinterMixin, BarcodeMixin, MicMixin, DocScanMixin, SigPadMixin, Camer
         self.sigpad_init()
         self.camera_init()
         self.cert_init()
+        self.keyboard_init()
 
         hb = Gtk.HeaderBar(title=APP_TITLE, subtitle="Plug in a device to test it")
         hb.set_show_close_button(True)
@@ -83,7 +85,7 @@ class App(PrinterMixin, BarcodeMixin, MicMixin, DocScanMixin, SigPadMixin, Camer
         sw.set_size_request(330, -1)
         left.pack_start(sw, True, True, 0)
         self.empty_hint = dim(lbl("Nothing plugged in yet.\nPlug in a label printer, barcode scanner, "
-                                  "dictation mic, document scanner, signature pad or camera - it shows up here by itself.", wrap=True))
+                                  "dictation mic, document scanner, signature pad, camera or Magic Keyboard (on its cable) - it shows up here by itself.", wrap=True))
         left.pack_start(self.empty_hint, False, False, 0)
         self.batch_box = Gtk.Box(spacing=6)
         b_all = Gtk.Button(label="Tick all printers")
@@ -121,6 +123,7 @@ class App(PrinterMixin, BarcodeMixin, MicMixin, DocScanMixin, SigPadMixin, Camer
         self.stack.add_named(self.build_docscan_page(), "docscan")
         self.stack.add_named(self.build_sigpad_page(), "sigpad")
         self.stack.add_named(self.build_camera_page(), "camera")
+        self.stack.add_named(self.build_keyboard_page(), "keyboard")
         right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         right.pack_start(self.stack, True, True, 0)
         right.pack_start(Gtk.Separator(), False, False, 0)
@@ -152,6 +155,7 @@ class App(PrinterMixin, BarcodeMixin, MicMixin, DocScanMixin, SigPadMixin, Camer
 
     def on_quit(self, *_a):
         self.cam_stop()
+        self.kb_stop()
         for lst in self.listeners.values():
             lst.stop()
         for st in self.mic_state.values():
@@ -340,6 +344,7 @@ class App(PrinterMixin, BarcodeMixin, MicMixin, DocScanMixin, SigPadMixin, Camer
             self.docscan_devices_changed(devs)
             self.sigpad_devices_changed(devs)
             self.camera_devices_changed(devs)
+            self.keyboard_devices_changed(devs)
             self.cert_devices_changed(devs)
             self.cert_bar_refresh()
             if not first_time:
@@ -391,7 +396,8 @@ class App(PrinterMixin, BarcodeMixin, MicMixin, DocScanMixin, SigPadMixin, Camer
                 check.connect("toggled", self.on_check, key)
                 box.pack_start(check, False, False, 0)
             icon = {"printer": "printer", "scanner": "scanner", "mic": "audio-input-microphone",
-                    "docscan": "scanner", "sigpad": "input-tablet", "camera": "camera-web"}.get(d["category"], "drive-removable-media")
+                    "docscan": "scanner", "sigpad": "input-tablet", "camera": "camera-web",
+                    "keyboard": "input-keyboard"}.get(d["category"], "drive-removable-media")
             box.pack_start(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.DND), False, False, 0)
             texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             texts.pack_start(lbl(f"<b>{GLib.markup_escape_text(display_name(d))}</b>",
@@ -457,6 +463,8 @@ class App(PrinterMixin, BarcodeMixin, MicMixin, DocScanMixin, SigPadMixin, Camer
             return
         if d["category"] != "camera" or (self.cam_live and self.cam_live != d["key"]):
             self.cam_stop()               # don't keep a camera running in the background
+        if d["category"] != "keyboard":
+            self.kb_stop()                # give the keyboard back to the desktop
         if d["category"] == "printer":
             self.stack.set_visible_child_name("zebra" if d["brand"] == "Zebra" else "dymo")
             self.update_header()
@@ -479,6 +487,9 @@ class App(PrinterMixin, BarcodeMixin, MicMixin, DocScanMixin, SigPadMixin, Camer
         elif d["category"] == "camera":
             self.stack.set_visible_child_name("camera")
             self.camera_select(d)
+        elif d["category"] == "keyboard":
+            self.stack.set_visible_child_name("keyboard")
+            self.keyboard_select(d)
         self.update_sensitivity()
         self.cert_bar_refresh()
         GLib.idle_add(self.cert_focus_tag)       # after the page has taken focus itself

@@ -14,6 +14,7 @@ Step-by-step instructions for testing every type of device Bench Tested supports
 - [Dictation mics](#dictation-mics)
 - [Document scanners](#document-scanners)
 - [Topaz signature pads](#topaz-signature-pads)
+- [Apple Magic Keyboards](#apple-magic-keyboards)
 - [Cameras and conference hubs](#cameras-and-conference-hubs)
 - [Test certificates](#test-certificates)
 - [Where your proof is saved](#where-your-proof-is-saved)
@@ -218,6 +219,23 @@ Like the pad's own screen, the drawing clears itself **4 seconds after you stop 
 |---|---|
 | **Clear** | Wipes the drawing to try again |
 | **Upside down** | Tick it if a model draws upside down. It's remembered for that model. |
+
+---
+
+## Apple Magic Keyboards
+
+Plug the keyboard in **with its cable**. Keyboards connected over Bluetooth are never listed, so one you use with the computer is left alone.
+
+When a Mac renames a Magic Keyboard (*John's Magic Keyboard*), the name is stored in the keyboard and shown to every computer it meets afterwards. Reset it before the keyboard is sold.
+
+**Steps**
+
+1. Click the keyboard in the list. **Bluetooth name** shows the name it uses, with a ⚠ if it isn't the factory name.
+2. Click **Reset name to "Magic Keyboard"** (the button shows the model's own factory name). To use a different name, type it and click **Set this name**.
+3. **Keys:** press every key. Each one lights up on the key map. While the page is open the keyboard doesn't type anywhere else.
+4. Unplug the keyboard and switch it off and on. Its Bluetooth is off while the cable is in, so the new name is used from then on.
+
+The certificate shows the name the keyboard had when it was tested and the name it has now, and whether every key worked.
 
 ---
 

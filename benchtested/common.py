@@ -33,6 +33,7 @@ CATEGORIES = [
     ("mic", "Dictation Mics"),
     ("docscan", "Document Scanners"),
     ("sigpad", "Signature Pads"),
+    ("keyboard", "Apple Magic Keyboards"),
     ("camera", "Cameras & Conference"),
 ]
 CATEGORY_TITLES = dict(CATEGORIES)
@@ -305,6 +306,8 @@ def classify(vid, product, ifaces, serial="", removable="", parent_vid=""):
         # Topaz BSB pads ship like that (e.g. serial "AH012S4C"); the pad page confirms it
         # from the pen data, which is in Topaz's own format.
         return "sigpad"
+    if vid == "05ac" and re.search(r"magic keyboard", product or "", re.I):
+        return "keyboard"                 # on the cable (Bluetooth devices aren't on the USB bus)
     if vid in SKIP_VENDORS:
         return None
     if vid in DOCSCAN_VENDORS and (re.search(DOCSCAN_VENDORS[vid][1], product, re.I) or
@@ -442,6 +445,9 @@ def scan_usb():
                 ("USB camera" if "0e" in {c for c, _s, _p in ifaces} else "USB speakerphone")
         elif cat == "mic":
             brand = MIC_VENDORS.get(vid) or read_file(d + "/manufacturer") or "Mic"
+        elif cat == "keyboard":
+            brand = "Apple"
+            product = product or "Magic Keyboard"
         else:
             brand = SCANNER_VENDORS.get(vid) or read_file(d + "/manufacturer") or "Scanner"
         devs.append({

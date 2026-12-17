@@ -12,6 +12,10 @@ SUBSYSTEM=="tty", ATTRS{idVendor}=="0403", ATTRS{serial}=="TOPAZ*", TAG+="uacces
 SUBSYSTEM=="tty", ATTRS{idVendor}=="0403", ATTRS{serial}=="eSign*", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="06a8", TAG+="uaccess"
 
+# Apple Magic Keyboards on the cable - the Bluetooth name is read and reset over USB.
+# Matches USB devices only, so a keyboard used over Bluetooth isn't covered.
+SUBSYSTEM=="hidraw", SUBSYSTEMS=="usb", ATTRS{idVendor}=="05ac", TAG+="uaccess"
+
 # Zebra label printers - lets the app "replug" a printer in software when its USB
 # connection doesn't come back after a factory reset or calibration
 SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="0a5f", TAG+="uaccess"
