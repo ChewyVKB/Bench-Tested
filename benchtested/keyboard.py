@@ -33,31 +33,44 @@ NAME_SET, NAME_NOW = 0x37, 0x34
 NAME_SET_LEN, NAME_NOW_LEN = 66, 77
 NAME_MAX = 64          # bytes the name field holds (UTF-8)
 
-# key rows: (label, width in key units, Linux key codes that count as this key). The
-# function row sends either the F-key or its printed action, depending on the fn setting.
-K = lambda label, codes, w=1.0: (label, w, codes if isinstance(codes, tuple) else (codes,))   # noqa: E731
-ROWS = [
-    [K("esc", 1), K("F1", (59, 224)), K("F2", (60, 225)), K("F3", (61, 120, 204)), K("F4", (62, 204, 217, 0x2a2)),
-     K("F5", (63, 229, 0x246)), K("F6", (64, 230, 0x247)), K("F7", (65, 165)), K("F8", (66, 164)),
-     K("F9", (67, 163)), K("F10", (68, 113)), K("F11", (87, 114)), K("F12", (88, 115)),
-     K("⏏", (161, 162, 142, 116))],
+# key rows: (label, width in key units, Linux key codes that count as this key, stacked) - a
+# stacked entry is a column of half-height keys, like the up/down arrows. The function row
+# sends either the F-key or its printed action, depending on the fn setting. Every row of a
+# block is the same width (14.5 keys), like the keyboard itself.
+
+
+def K(label, codes, w=1.0, stack=None):
+    return (label, w, codes if isinstance(codes, tuple) else (codes,), stack)
+
+
+FW = 14.5 / 14                       # the function row's 14 keys share the full width
+FN_ROW = [K("esc", 1, FW), K("F1", (59, 224), FW), K("F2", (60, 225), FW), K("F3", (61, 120, 204), FW),
+          K("F4", (62, 204, 217, 0x2a2), FW), K("F5", (63, 229, 0x246), FW), K("F6", (64, 230, 0x247), FW),
+          K("F7", (65, 165), FW), K("F8", (66, 164), FW), K("F9", (67, 163), FW), K("F10", (68, 113), FW),
+          K("F11", (87, 114), FW), K("F12", (88, 115), FW), K("⏏", (161, 162, 142, 116), FW)]
+MAIN = [
     [K("`", 41)] + [K(c, n) for c, n in zip("1234567890", range(2, 12))] + [K("-", 12), K("=", 13), K("delete", 14, 1.5)],
     [K("tab", 15, 1.5)] + [K(c, n) for c, n in zip("QWERTYUIOP", range(16, 26))] + [K("[", 26), K("]", 27), K("\\", 43)],
     [K("caps", 58, 1.75)] + [K(c, n) for c, n in zip("ASDFGHJKL", range(30, 39))] + [K(";", 39), K("'", 40), K("return", 28, 1.75)],
     [K("shift", 42, 2.25)] + [K(c, n) for c, n in zip("ZXCVBNM", range(44, 51))] +
     [K(",", 51), K(".", 52), K("/", 53), K("shift", 54, 2.25)],
-    [K("fn", (464, 0x1d0)), K("ctrl", 29), K("option", 56), K("cmd", 125, 1.25), K("", 57, 5.0),
-     K("cmd", 126, 1.25), K("option", 100), K("←", 105), K("↑", 103), K("↓", 108), K("→", 106)],
 ]
-# extra block on the models with a numeric keypad
+BOTTOM = [K("fn", 464), K("ctrl", 29), K("option", 56), K("cmd", 125, 1.25), K("", 57, 5.0),
+          K("cmd", 126, 1.25), K("option", 100), K("←", 105),
+          K("", (), 1.0, stack=[("↑", (103,)), ("↓", (108,))]), K("→", 106)]
+# the full-size models: fn moves to the middle section, the arrows sit below it
+BOTTOM_FULL = [K("ctrl", 29, 1.25), K("option", 56, 1.25), K("cmd", 125, 1.5), K("", 57, 7.0),
+               K("cmd", 126, 1.5), K("option", 100, 2.0)]
+GAP = K("", (), 0.5)
 KEYPAD = [
-    [K("F13", 183), K("F14", 184), K("F15", 185), K("F16", 186), K("F17", 187), K("F18", 188), K("F19", 189)],
-    [K("fn", (138, 110)), K("home", 102), K("pg up", 104), K("clear", 69), K("=", 117), K("/", 98), K("*", 55)],
-    [K("⌦", 111), K("end", 107), K("pg dn", 109), K("7", 71), K("8", 72), K("9", 73), K("-", 74)],
-    [K("", ()), K("", ()), K("", ()), K("4", 75), K("5", 76), K("6", 77), K("+", 78)],
-    [K("", ()), K("↑", ()), K("", ()), K("1", 79), K("2", 80), K("3", 81), K("enter", 96)],
-    [K("", ()), K("", ()), K("", ()), K("0", 82, 2.0), K(".", 83), K("", ())],
+    [K(f"F{n}", 170 + n, 7.5 / 7) for n in range(13, 20)],
+    [K("fn", (464, 138, 110)), K("home", 102), K("pg up", 104), GAP, K("clear", 69), K("=", 117), K("/", 98), K("*", 55)],
+    [K("⌦", 111), K("end", 107), K("pg dn", 109), GAP, K("7", 71), K("8", 72), K("9", 73), K("-", 74)],
+    [K("", ()), K("", ()), K("", ()), GAP, K("4", 75), K("5", 76), K("6", 77), K("+", 78)],
+    [K("", ()), K("↑", 103), K("", ()), GAP, K("1", 79), K("2", 80), K("3", 81), K("enter", 96)],
+    [K("←", 105), K("↓", 108), K("→", 106), GAP, K("0", 82, 2.0), K(".", 83), K("", ())],
 ]
+ROW_H = [0.6, 1, 1, 1, 1, 1]         # the function row is half height on the keyboard
 
 
 def has_keypad(d):
@@ -66,10 +79,9 @@ def has_keypad(d):
 
 def layout(d):
     """[(rows, x offset in key units)] for this model."""
-    blocks = [(ROWS, 0.0)]
     if has_keypad(d):
-        blocks.append((KEYPAD, 15.6))
-    return blocks
+        return [([FN_ROW] + MAIN + [BOTTOM_FULL], 0.0), (KEYPAD, 14.9)]
+    return [([FN_ROW] + MAIN + [BOTTOM], 0.0)]
 
 
 def all_keys(d):
@@ -77,9 +89,10 @@ def all_keys(d):
     keys = []
     for rows, _x in layout(d):
         for row in rows:
-            for label, _w, codes in row:
-                if codes:
-                    keys.append((label or "space", codes))
+            for label, _w, codes, stack in row:
+                for lab, c in (stack or [(label, codes)]):
+                    if c:
+                        keys.append((lab or "space", c))
     return keys
 
 
@@ -419,39 +432,51 @@ class KeyboardMixin:
         W, H = widget.get_allocated_width(), widget.get_allocated_height()
         fg, accent, accent_fg = self.kb_colors(widget)
         blocks = layout(d)
-        units_w = max(x + max(sum(w for _l, w, _c in r) for r in rows) for rows, x in blocks)
-        rows_n = max(len(rows) for rows, _x in blocks)
-        u = min((W - 8) / units_w, (H - 8) / rows_n, 52)     # key size; not bigger than a real one looks
-        ox, oy = (W - units_w * u) / 2, (H - rows_n * u) / 2
+        units_w = max(x + max(sum(k[1] for k in r) for r in rows) for rows, x in blocks)
+        units_h = sum(ROW_H)
+        u = min((W - 8) / units_w, (H - 8) / units_h, 52)     # key size; not bigger than a real one looks
+        ox, oy = (W - units_w * u) / 2, (H - units_h * u) / 2
         gap, radius = max(3, u * 0.1), u * 0.2
         font = widget.get_style_context().get_font(Gtk.StateFlags.NORMAL)
+
+        def key(label, codes, kx, ky, kw, kh):
+            hit = bool(s["seen"] & set(codes))
+            self._rounded(cr, kx, ky, kw, kh, min(radius, kh * 0.35))
+            if hit:
+                cr.set_source_rgb(*accent)
+                cr.fill()
+            else:
+                cr.set_source_rgba(*fg, 0.07)
+                cr.fill_preserve()
+                cr.set_source_rgba(*fg, 0.14)
+                cr.set_line_width(1)
+                cr.stroke()
+            if label:
+                lay = widget.create_pango_layout(label)
+                f = font.copy()
+                size = u * (0.3 if len(label) <= 2 else 0.22)
+                f.set_absolute_size(max(7, min(size, kh * 0.55)) * Pango.SCALE)
+                if hit:
+                    f.set_weight(Pango.Weight.BOLD)
+                lay.set_font_description(f)
+                tw, th = lay.get_pixel_size()
+                cr.set_source_rgb(*accent_fg) if hit else cr.set_source_rgba(*fg, 0.85)
+                cr.move_to(kx + (kw - tw) / 2, ky + (kh - th) / 2)
+                PangoCairo.show_layout(cr, lay)
+
         for rows, bx in blocks:
+            y = 0.0
             for ri, row in enumerate(rows):
+                rh = ROW_H[ri] if ri < len(ROW_H) else 1
                 x = bx
-                for label, w, codes in row:
-                    if codes:
-                        hit = bool(s["seen"] & set(codes))
-                        kx, ky, kw, kh = ox + x * u + gap / 2, oy + ri * u + gap / 2, w * u - gap, u - gap
-                        self._rounded(cr, kx, ky, kw, kh, radius)
-                        if hit:
-                            cr.set_source_rgb(*accent)
-                            cr.fill()
-                        else:
-                            cr.set_source_rgba(*fg, 0.07)
-                            cr.fill_preserve()
-                            cr.set_source_rgba(*fg, 0.14)
-                            cr.set_line_width(1)
-                            cr.stroke()
-                        if label:
-                            lay = widget.create_pango_layout(label)
-                            f = font.copy()
-                            f.set_absolute_size(max(7, u * (0.3 if len(label) <= 2 else 0.22)) * Pango.SCALE)
-                            if hit:
-                                f.set_weight(Pango.Weight.BOLD)
-                            lay.set_font_description(f)
-                            tw, th = lay.get_pixel_size()
-                            cr.set_source_rgb(*accent_fg) if hit else cr.set_source_rgba(*fg, 0.85)
-                            cr.move_to(kx + (kw - tw) / 2, ky + (kh - th) / 2)
-                            PangoCairo.show_layout(cr, lay)
+                for label, w, codes, stack in row:
+                    kx, ky, kw, kh = ox + x * u + gap / 2, oy + y * u + gap / 2, w * u - gap, rh * u - gap
+                    if stack:
+                        sh = (rh * u - gap * len(stack)) / len(stack)
+                        for n, (lab, c) in enumerate(stack):
+                            key(lab, c, kx, ky + n * (sh + gap), kw, sh)
+                    elif codes:
+                        key(label, codes, kx, ky, kw, kh)
                     x += w
+                y += rh
         return False
