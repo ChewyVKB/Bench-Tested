@@ -36,6 +36,7 @@
 | **Document scanners** | Scans the whole feeder stack, flags blank pages and streaks | Every page saved as an image |
 | **Topaz signature pads** | Live ink on screen, four-edge check, works with serial (BSB, eSign) and USB HID models | Saved signature image with model and serial number |
 | **Apple Magic Keyboards** | Every key checked on an on-screen key map, Bluetooth name read and reset to the factory name (removes names like *John's Magic Keyboard*) | Name before and after on the certificate |
+| **Apple Magic Mice** | Clicks, scrolling, swipes, movement and a touch-area map checked over Bluetooth, Bluetooth name reset to the factory name | Checks and name on the certificate |
 | **Cameras & conference hubs** | Live preview, camera controls, pan/tilt/zoom test, speaker → mic check | Saved photo |
 
 Several devices can be tested at the same time. Only the device that's busy is locked.

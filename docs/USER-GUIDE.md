@@ -15,6 +15,7 @@ Step-by-step instructions for testing every type of device Bench Tested supports
 - [Document scanners](#document-scanners)
 - [Topaz signature pads](#topaz-signature-pads)
 - [Apple Magic Keyboards](#apple-magic-keyboards)
+- [Apple Magic Mice](#apple-magic-mice)
 - [Cameras and conference hubs](#cameras-and-conference-hubs)
 - [Test certificates](#test-certificates)
 - [Where your proof is saved](#where-your-proof-is-saved)
@@ -235,7 +236,34 @@ When a Mac renames a Magic Keyboard (*John's Magic Keyboard*), the name is store
 3. **Keys:** press every key. Each one lights up on the key map. While the page is open the keyboard doesn't type anywhere else.
 4. Unplug the keyboard and switch it off and on. Its Bluetooth is off while the cable is in, so the new name is used from then on.
 
-The certificate shows the name the keyboard had when it was tested and the name it has now, and whether every key worked.
+The certificate shows the name the keyboard had when it was tested and the name it has now, and whether every key worked. Magic Keyboards don't need an asset tag: the certificate goes by the serial number.
+
+---
+
+## Apple Magic Mice
+
+A Magic Mouse sends no clicks or touches over its cable, so it's tested over Bluetooth. The cable is used to find it: the app reads the mouse's Bluetooth address from the cable and pairs **only that mouse**. Other Bluetooth devices, such as a mouse or keyboard you use with the computer, are never listed or touched.
+
+**Steps**
+
+1. Plug the mouse in with its cable and click it in the list. **Bluetooth name** shows its name, with a ⚠ if it isn't the factory name. Click **Reset name to "Magic Mouse"** if it needs it.
+2. Unplug the mouse. It stays on the list.
+3. Switch it off and on with the switch underneath, then click **Connect over Bluetooth**. The page shows the name it broadcasts, so you can see the reset worked.
+4. Test it. Each tile fills in when its check is done:
+   - click left and right
+   - slide one finger up, down, left and right on the top (scrolling)
+   - swipe two fingers left and right
+   - move the mouse around the desk in all four directions; the dot in the box follows it
+   - run a finger over the touch area; the map fills in where it was touched
+
+   While the page is open the mouse moves the dot instead of the pointer, so its clicks stay out of the way.
+5. Create the certificate, then click **Done - unpair it**. The mouse drops off the list.
+
+> If **Connect** can't find the mouse, plug it into the cable for a moment, unplug it and switch it off and on. A mouse that was paired before only becomes visible again after that.
+>
+> If the mouse goes to sleep, click it: the app picks it up again by itself.
+
+Magic Mice don't need an asset tag: the certificate goes by the serial number. If the app is closed while a mouse is paired, the pairing is removed then (or the next time the app starts).
 
 ---
 
@@ -290,11 +318,11 @@ Every unit you test can get a **PDF test certificate**: a record that it went th
 
 You can override the result in the dialog. The certificate then shows that the technician set it, and what the automatic result was.
 
-**Nothing slips through.** If you unplug a device you tested without making a certificate, one is created for it automatically about 10 seconds later, marked *Created automatically when the device was unplugged*. You can turn this off with the gear icon.
+**Nothing slips through.** If you unplug a device you tested without making a certificate, one is created for it automatically about 10 seconds later, marked *Created automatically when the device was unplugged*. A unit that already got a certificate doesn't get another one. You can turn this off with the gear icon.
 
 **What's on a certificate**
 
-- The asset tag, as text and as a scannable barcode, the result, a certificate number and the completion time
+- The asset tag (the serial number for Magic Keyboards and Magic Mice), as text and as a scannable barcode, the result, a certificate number and the completion time
 - Make, model, serial number and USB ID
 - Everything the device reports about itself. For a Zebra that's firmware, odometer, printhead usage, resolution and label size; other devices report less. Details the device can't report are left out or marked *Not reported*, never guessed.
 - Every test with its result and details, and evidence: signatures, scanned pages, photos and where the proof files are saved
@@ -302,7 +330,7 @@ You can override the result in the dialog. The certificate then shows that the t
 
 **Where they're saved**
 
-- PDFs: `~/Documents/Bench Tested/Certificates/<year>/<month>/`, named `<certificate number>_<asset tag>_<model>.pdf`
+- PDFs: `~/Documents/Bench Tested/Certificates/<year>/<month>/`, named `<certificate number>_<asset tag>_<model>.pdf` (the serial number instead of the asset tag for Magic Keyboards and Magic Mice)
 - The register: `certificate-register.csv` in the same folder, one row per certificate. It opens in Google Sheets or Excel, and each row includes a SHA-256 fingerprint of its PDF, so a changed PDF can be spotted.
 
 When a certificate is created, a desktop notification shows its number, result and asset tag; the PDF isn't opened (you can turn that back on with the gear icon). Click **Certificates** in the toolbar to open the folder, or **Open last** under a device page to open that unit's latest certificate.

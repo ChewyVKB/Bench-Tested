@@ -105,13 +105,13 @@ HIDIOCSFEATURE = lambda size: ioc(0x06, size)    # noqa: E731
 
 
 class NameAccess:
-    """Reads and writes the keyboard's Bluetooth name over the cable."""
+    """Reads and writes the Bluetooth name of a Magic Keyboard or Magic Mouse over the cable."""
 
     def __init__(self, d):
         self.d = d
 
     def node(self):
-        """The hidraw node of the keyboard's first USB interface (where the name lives)."""
+        """The hidraw node of the device's first USB interface (where the name lives)."""
         base = os.path.basename(self.d["sysdir"])
         for h in sorted(glob.glob("/sys/class/hidraw/hidraw*")):
             real = os.path.realpath(h + "/device")
@@ -130,14 +130,14 @@ class NameAccess:
         'address': Bluetooth address} - raises OSError (e.g. PermissionError)."""
         node = self.node()
         if not node:
-            raise FileNotFoundError("the keyboard's USB connection isn't there yet")
+            raise FileNotFoundError("its USB connection isn't there yet")
         fd = os.open(node, os.O_RDWR)
         try:
             now, setr = self._get(fd, NAME_NOW), self._get(fd, NAME_SET)
         finally:
             os.close(fd)
         if len(now) != NAME_NOW_LEN or now[0] != NAME_NOW or len(setr) != NAME_SET_LEN or setr[0] != NAME_SET:
-            raise OSError("this keyboard's name settings aren't laid out like the known models")
+            raise OSError("its name settings aren't laid out like the known models")
         name_set = None
         if any(setr[1:]):
             name_set = setr[2:2 + min(setr[1], NAME_MAX)].decode("utf-8", "replace")
@@ -145,7 +145,7 @@ class NameAccess:
                 "address": ":".join(f"{b:02X}" for b in now[4:10])}
 
     def write(self, name):
-        """Store a new Bluetooth name; returns it as read back from the keyboard."""
+        """Store a new Bluetooth name; returns (name before, new name)."""
         raw = name.encode("utf-8")
         if not raw or len(raw) > NAME_MAX:
             raise ValueError(f"the name must be 1 to {NAME_MAX} characters")
@@ -158,7 +158,7 @@ class NameAccess:
         finally:
             os.close(fd)
         if back != rep:
-            raise OSError("the keyboard didn't keep the new name")
+            raise OSError("it didn't keep the new name")
         return cur, name
 
 

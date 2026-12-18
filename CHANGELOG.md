@@ -5,6 +5,12 @@ All notable changes to Bench Tested are listed here.
 ## [Unreleased]
 
 ### Added
+- **Apple Magic Mice** (Magic Mouse 2). The mouse sends no clicks or touches over its cable, so the app reads its Bluetooth address and name over the cable, then pairs that one mouse over Bluetooth to test it:
+  - **Reset name** puts the factory name back; the name the mouse broadcasts is confirmed over Bluetooth
+  - checks for left and right click, scrolling in all four directions, two-finger swipes left and right, and moving the mouse in all four directions
+  - a map of the touch area that fills in as it's touched, and a dot that follows the mouse (the mouse doesn't move the pointer while its page is open)
+  - **Done - unpair it** removes the pairing; any pairing the app made is also removed when it closes or next starts. Other Bluetooth devices are never listed or touched.
+- Magic Keyboards and Magic Mice don't get asset tags: their certificates show the **serial number** (with a barcode) in its place, and their PDFs are named by serial number.
 - **Apple Magic Keyboards** (on the cable): an on-screen key map that lights up each key as it's pressed, and the **Bluetooth name** the keyboard stores in itself (a Mac writes names like *John's Magic Keyboard* into it). **Reset name** puts the factory name back, or you can type another; the name before and after goes on the certificate. Only keyboards plugged in by cable are listed, so a keyboard used with the computer over Bluetooth is never touched. The installer adds access for Apple devices on the cable.
 - **Arch-based systems (Arch, CachyOS, EndeavourOS, Manjaro).** The installer uses `pacman` with Arch's package names, turns on CUPS, installs Dymo's driver from the AUR when `paru` or `yay` is present, and uses Arch's `uucp` group for serial devices. In-app install buttons and hints use the right commands for the system, and certificates find the DejaVu fonts in Arch's font folder.
 - Dictation mics: Olympus RecMic models (USB vendor `07b4`, e.g. RM-4010P) are detected.
@@ -13,7 +19,7 @@ All notable changes to Bench Tested are listed here.
   - make, model, serial number and everything the device reports about itself
   - every test with its result, plus evidence and the unit's timestamped activity log
   - technician sign-off, company name and logo
-  - a line in a CSV register for each certificate; units that were tested and unplugged without one get a certificate automatically
+  - a line in a CSV register for each certificate; units that were tested and unplugged without one get a certificate automatically (not when one was already made for the unit)
   - devices that don't report a serial number get a Serial no. box: scan it from the label after the asset tag, or type it
   - the model name can be corrected on the certificate when a device reports a generic one
   - a desktop notification confirms each certificate (number, result, asset tag) instead of opening the PDF, with a green check for PASS, a red X for FAIL and an amber "!" for INCOMPLETE; it fades away by itself

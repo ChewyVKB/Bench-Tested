@@ -27,8 +27,9 @@ class InputWatcher:
     """Calls on_event(type, code, value) for every event from the given nodes.
     on_state(state) gets 'listening', 'noperm', 'none' or 'gone'."""
 
-    def __init__(self, nodes, on_event, on_state, grab=False):
+    def __init__(self, nodes, on_event, on_state, grab=False, types=(EV_KEY, EV_REL)):
         self.nodes, self.on_event, self.on_state, self.grab = nodes, on_event, on_state, grab
+        self.types = types
         self.stop_flag = False
         threading.Thread(target=self._run, daemon=True).start()
 
@@ -68,7 +69,7 @@ class InputWatcher:
                         return
                     for i in range(0, len(data) - EVENT_SIZE + 1, EVENT_SIZE):
                         _s, _us, t, code, value = struct.unpack(EVENT_FMT, data[i:i + EVENT_SIZE])
-                        if t in (EV_KEY, EV_REL):
+                        if t in self.types:
                             self.on_event(t, code, value)
         finally:
             for fd in fds:

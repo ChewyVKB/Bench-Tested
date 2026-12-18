@@ -42,6 +42,7 @@ Bench-Tested/
 │   ├── docscan.py            # document scanners
 │   ├── sigpad.py             # Topaz signature pads
 │   ├── keyboard.py           # Apple Magic Keyboards: key map, Bluetooth name
+│   ├── mouse.py              # Apple Magic Mice: Bluetooth pairing, clicks, scrolling, touch
 │   ├── camera.py             # cameras and conference hubs
 │   ├── certs.py              # per-unit test records, asset tags, certificate dialogs
 │   └── certpdf.py            # the certificate PDF (ReportLab)
@@ -145,6 +146,19 @@ The Bluetooth name is in two HID feature reports on the first USB interface (`/d
 - The keyboard's Bluetooth is off while the cable is plugged in. The new name is broadcast after it's unplugged and switched off and on.
 - Report `0x35` holds the pairing key of the last Mac and is never read.
 - Access comes from a `uaccess` rule for `hidraw` devices with `SUBSYSTEMS=="usb"` and vendor `05ac`, so Bluetooth keyboards aren't covered.
+
+## Apple Magic Mice
+
+Listed when an Apple (`05ac`) USB device's product name contains *Magic Mouse*. Over USB a Magic Mouse 2 (`05ac:0269`) reports only its battery: no buttons, touches or movement. Its first USB interface has the same name reports (`0x34`, `0x37`) as the Magic Keyboard, so the name is read and reset the same way, and `0x34` gives the Bluetooth address.
+
+Testing is done over Bluetooth with BlueZ over D-Bus:
+
+- The app pairs only the address read from the cable. It registers its own `NoInputNoOutput` agent that accepts only that address, and never lists other Bluetooth devices.
+- **Pair, then Connect at once on the same link.** If the link drops between them, the mouse refuses every later connection (`bluetoothd`: *control_connect_cb … Permission denied (13)*). Connecting without pairing gets dropped by BlueZ (`ClassicBondedOnly`).
+- After a pairing the mouse isn't discoverable again until it's been on the cable and switched off and on.
+- Its input nodes are the `/dev/input/event*` whose `device/uniq` is the address. They're grabbed (`EVIOCGRAB`) while the page is open; a dot on the page shows movement instead of the pointer. The node list is rechecked every second, so a node that appears late, or a mouse that reconnects after sleeping, is picked up.
+- Touches come from the multitouch slots (`ABS_MT_*`). Only the front 40% of the touch range is mapped: that's the part a finger can reach in normal use.
+- Addresses the app paired are saved in the settings before pairing, and removed on **Done - unpair it**, when the app closes, or when it next starts.
 
 ## Cameras and conference hubs
 

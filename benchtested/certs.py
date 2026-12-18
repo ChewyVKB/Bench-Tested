@@ -21,7 +21,10 @@ AUTO_CLOSE_SECS = 10          # unplugged this long without a certificate -> cer
 
 TYPE_NAMES = {"printer": "Label printer", "scanner": "Barcode scanner", "mic": "Dictation microphone",
               "docscan": "Document scanner", "sigpad": "Signature pad", "camera": "Camera / conference device",
-              "keyboard": "Keyboard"}
+              "keyboard": "Keyboard", "mouse": "Mouse"}
+
+# Device types that don't get asset tags: their certificate goes by the serial number instead
+NO_ASSET_TAG = {"keyboard", "mouse"}
 
 # Checks only a person can judge. (name, needed for a PASS)
 MANUAL_CHECKS = {
@@ -32,6 +35,7 @@ MANUAL_CHECKS = {
     "sigpad": [("Pad's own screen shows the ink (LCD models)", False)],
     "camera": [("Picture is clear and in focus", True)],
     "keyboard": [("No damage to the keys or case", True)],
+    "mouse": [("No scratches or damage to the top or base", True)],
 }
 
 
@@ -171,6 +175,8 @@ class CertMixin:
         r = self.cert_recs.pop(key, None)
         if not r or not self.cert_touched(r) or key == self.ccfg.get("asset_scanner"):
             return
+        if r.get("last_cert"):
+            return      # a certificate was already made for this unit - don't add an automatic one on top
         d = d or r.get("dev")
         if not d or not self.ccfg.get("auto_close", True):
             return
@@ -187,6 +193,10 @@ class CertMixin:
         except Exception:
             return False
 
+    @staticmethod
+    def cert_uses_asset(d):
+        return d["category"] not in NO_ASSET_TAG
+
     def cert_needs_serial(self, d):
         return not d["serial"] and d["key"] != self.ccfg.get("asset_scanner")
 
@@ -197,6 +207,9 @@ class CertMixin:
         d = self.current()
         if not d or d["key"] == self.ccfg.get("asset_scanner"):
             self.log(f"Asset tag {text} scanned - pick the device it belongs to first, then scan again.")
+            return
+        if not self.cert_uses_asset(d) and not (self.cb_serial.has_focus() and self.cb_serial.get_visible()):
+            self.log(f"[{short_name(d)}] doesn't need an asset tag - its certificate goes by its serial number.")
             return
         r = self.cert_rec(d["key"])
         self._touch(r)
@@ -226,7 +239,8 @@ class CertMixin:
         """Put the cursor in the Asset tag box when it's still empty, so scanning the tag
         is the first thing that happens - not on scanner pages, where scans are tests."""
         d = self.current()
-        if not d or d["category"] == "scanner" or d["key"] == self.ccfg.get("asset_scanner"):
+        if not d or d["category"] == "scanner" or d["key"] == self.ccfg.get("asset_scanner") or \
+                not self.cert_uses_asset(d):
             return False
         if not self.cert_rec(d["key"])["asset"]:
             self.cb_tag.grab_focus()
@@ -413,6 +427,30 @@ class CertMixin:
             f"{done} of {total} keys" + (f" - not pressed: {', '.join(missing[:15])}" if missing and done else ""))
         return None, []
 
+    def _cert_mouse(self, d, r, device, details, add, marks):
+        from .mouse import CHECKS, battery
+        s = self.mm_info(d)
+        n = s.get("name") or {}
+        if n.get("address"):
+            details.append(("Bluetooth address", n["address"]))
+        if s.get("name_at_start") is not None:
+            details.append(("Bluetooth name when tested", s["name_at_start"] or "(blank)"))
+        final = self.mm_final_name(s)
+        if final is not None:
+            details.append(("Bluetooth name now", final or "(blank)"))
+            add("Bluetooth name is the factory name", final == d["product"],
+                "" if final == d["product"] else f"It's “{final or '(blank)'}” - reset it before selling")
+        bat = battery(d, s.get("bt_addr"))
+        if bat:
+            details.append(("Battery", f"{bat[0]}%"))
+        if s["cells"]:
+            details.append(("Touch surface touched", f"{self.mm_coverage(s)}%"))
+        done = s["done"]
+        missing = [name for c, _l, name in CHECKS if c not in done]
+        add("Clicks, scrolling, swipes and tracking work", True if not missing else (False if done else None),
+            f"{len(CHECKS) - len(missing)} of {len(CHECKS)}" + (f" - not done: {', '.join(missing)}" if missing and done else ""))
+        return None, []
+
     def _cert_camera(self, d, r, device, details, add, marks):
         s = self.cam_info(d)
         res = s["results"]
@@ -495,13 +533,18 @@ class CertMixin:
                               now.strftime("%Y"), now.strftime("%m"))
         os.makedirs(folder, exist_ok=True)
         safe = lambda t: re.sub(r"[^A-Za-z0-9._-]+", "-", t).strip("-")        # noqa: E731
-        name = "_".join(x for x in (cert_id, safe(r["asset"]) or "NO-TAG", safe(d["product"])[:40]) if x)
+        uses_tag = self.cert_uses_asset(d)
+        serial = (r.get("serial_in") if not d["serial"] else d["serial"]) or ""
+        ident = (safe(r["asset"]) or "NO-TAG") if uses_tag else (safe(serial) or "NO-SERIAL")
+        name = "_".join(x for x in (cert_id, ident, safe(d["product"])[:40]) if x)
         path = os.path.join(folder, name + ".pdf")
         data = {
             "company": self.ccfg.get("company") or "", "company_line": self.ccfg.get("company_line") or "",
             "logo": LOGO_PATH if os.path.exists(LOGO_PATH) else None,
             "title": "Device Test Certificate", "subtitle": "Functional test record",
-            "cert_id": cert_id, "result": result, "result_note": note, "asset_tag": r["asset"],
+            "cert_id": cert_id, "result": result, "result_note": note, "asset_tag": r["asset"] if uses_tag else "",
+            "tag_label": "ASSET TAG" if uses_tag else "SERIAL NUMBER",
+            "tag_value": r["asset"] if uses_tag else serial,
             "device": device, "details": details, "checks": checks, "signature": sig,
             "images": images, "files": r["files"], "activity": r["events"],
             "tech": self.ccfg.get("tech") or "", "station": socket.gethostname(),
@@ -520,7 +563,7 @@ class CertMixin:
         self.cfg.setdefault("cert_last", {})[d["key"]] = [cert_id, path, result]
         save_config(self.cfg)
         self.log(f"[{short_name(d)}] Certificate {cert_id} created ({result}"
-                 f"{', no asset tag' if not r['asset'] else ''}): {path}")
+                 f"{', no asset tag' if uses_tag and not r['asset'] else ''}): {path}")
         self.cert_notify(d, r, cert_id, result, auto=bool(r.get("auto")))
         if not quiet and self.ccfg.get("open_pdf", False):
             run(["xdg-open", path], timeout=5)
@@ -530,7 +573,10 @@ class CertMixin:
         """A desktop notification instead of opening the PDF."""
         title = f"Certificate {cert_id} created - {result}"
         # one line: Ubuntu's notification banner joins lines anyway
-        body = f"{display_name(d)}  ·  Asset tag {r['asset'] or 'not entered'}"
+        if self.cert_uses_asset(d):
+            body = f"{display_name(d)}  ·  Asset tag {r['asset'] or 'not entered'}"
+        else:
+            body = f"{display_name(d)}  ·  SN {d['serial'] or r.get('serial_in') or 'not entered'}"
         if auto:
             body += "  ·  made automatically when unplugged"
         # colour icons shipped with the app: green check / red X / amber "!"
@@ -651,6 +697,8 @@ class CertMixin:
         self._loading = False
         for w in (self.cb_tag_lbl, self.cb_tag, self.cb_make):
             w.set_visible(not is_asset)
+        for w in (self.cb_tag_lbl, self.cb_tag):
+            w.set_visible(not is_asset and self.cert_uses_asset(d))
         for w in (self.cb_serial_lbl, self.cb_serial):
             w.set_visible(self.cert_needs_serial(d))
         last = r["last_cert"] or self.cfg.get("cert_last", {}).get(d["key"])
@@ -686,8 +734,9 @@ class CertMixin:
         grid = Gtk.Grid(column_spacing=12, row_spacing=8)
         tag = Gtk.Entry(text=r["asset"])
         tag.set_placeholder_text("Scan or type the asset tag")
-        grid.attach(lbl("Asset tag:"), 0, 0, 1, 1)
-        grid.attach(tag, 1, 0, 1, 1)
+        if self.cert_uses_asset(d):
+            grid.attach(lbl("Asset tag:"), 0, 0, 1, 1)
+            grid.attach(tag, 1, 0, 1, 1)
         model = Gtk.Entry(text=r["model_in"] or d["product"])
         model.set_tooltip_text("Change it if the device reports a generic name (e.g. a pad's USB chip)")
         grid.attach(lbl("Model:"), 0, 1, 1, 1)
@@ -760,7 +809,7 @@ class CertMixin:
             r["notes"] = notes.get_text().strip()
             r["result"] = result.get_active_id() or "auto"
             dlg.destroy()
-            if not r["asset"]:
+            if not r["asset"] and self.cert_uses_asset(d):
                 ask = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
                                         buttons=Gtk.ButtonsType.YES_NO, text="No asset tag entered")
                 ask.format_secondary_text("Create the certificate without an asset tag?")
