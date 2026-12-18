@@ -5,6 +5,9 @@ All notable changes to Bench Tested are listed here.
 ## [Unreleased]
 
 ### Added
+- **Already tested.** A unit whose serial number has a passing certificate in the register shows *✓ Already tested - passed on …* with **Print label** and **Open certificate**, so a unit certified before labels existed only needs its label. Its label carries the original certificate's number and date, and unplugging it doesn't make an automatic certificate. Incomplete certificates are ignored, and a FAIL after the PASS makes it a new unit again.
+- **Charges on the cable** check for Magic Keyboards and Magic Mice: charging (or full) on the cable passes; still not charging after 30 seconds fails, with a note to check the port and cable.
+- A Magic Mouse is unpaired by itself as soon as its certificate is made.
 - Magic Keyboards: the **battery level** (and whether it's charging) shows under the keyboard's name, like the Magic Mice, and goes on the certificate. Batteries Linux names after the USB device instead of the serial number are found too, for mice as well.
 - **Product labels** on a Dymo: make, model, model number (the A number for Apple gear), serial number with a barcode, and the result and number of the unit's last certificate, so whoever lists the unit can tell what it is. Made for 30251 / 30252 / 30320 address labels.
   - tick **Use as label printer** on a Dymo's page (the app offers the Dymo that's plugged in the first time a label is needed)
@@ -37,6 +40,7 @@ All notable changes to Bench Tested are listed here.
 - Signature pads: the drawing clears itself 4 seconds after you stop writing, like the pad's own screen. The checks stay, and Save signature still saves the last signature.
 
 ### Fixed
+- Certificates: the footer no longer runs into *Page 1 of 2*, and a long company name (shown when there's no logo) shrinks to fit.
 - Signature pads: Topaz BSB pads that send 8 data bits plus a parity bit (seen on a pad with serial chip *TOPAZBSB*) now draw ink. The app only tried 7 data bits with parity, or 8 without, so it never settled on a setting: it showed the pad's data arriving but never drew it. It now also tries 19200 baud, 8 data bits, odd parity.
 - Signature pads: a remembered writing area that doesn't fit the pad no longer crashes the signature page, and one that does fit is used again (the earlier HID fix had these two the wrong way round).
 - Signature pads: the bottom edge check on USB HID pads (e.g. T-LBK462-HSB-R) passes again. All HID models share one USB id and name, so the writing area remembered for them mixed different models and misreads and kept growing. It's no longer remembered for pads without a serial number, the old one is cleared, the default matches pads measured corner to corner, and single misread points far outside the pad are ignored.

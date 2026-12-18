@@ -3,6 +3,7 @@ barcode, and the test result - printed on a Dymo picked as the label printer, so
 the unit can tell what it is. Printed by itself after a certificate for devices that have no
 asset tag (they're tracked by serial number); any device can print one with Print label."""
 
+import csv
 import os
 import tempfile
 
@@ -168,19 +169,61 @@ class LabelMixin:
     def wants_model_number(self, d):
         return d["vid"] == "05ac"        # Apple prints an A number on every unit
 
+    # ---------------------------------------------------------- units tested before
+    def prior_pass(self, d):
+        """The unit's passing certificate from the register, if it already has one: a dict with
+        cert_id, when (datetime), pdf - or None. Only for units with a serial number (one
+        without can't be told apart from another of its model). Incomplete certificates are
+        ignored; a FAIL after the PASS means it's treated as a new unit."""
+        if not d.get("serial") or self.cert_is_tool(d["key"]):
+            return None
+        reg = os.path.join(os.path.expanduser(self.ccfg.get("folder") or DEFAULT_DIR), "certificate-register.csv")
+        try:
+            mtime = os.path.getmtime(reg)
+        except OSError:
+            return None
+        cache = getattr(self, "_reg_cache", None)
+        if not cache or cache[0] != (reg, mtime):
+            try:
+                with open(reg, newline="") as f:
+                    rows = list(csv.DictReader(f))
+            except (OSError, csv.Error):
+                rows = []
+            cache = self._reg_cache = ((reg, mtime), rows)
+        uid = f"{d['vid']}:{d['pid']}"
+        found = None
+        for row in cache[1]:                               # oldest first
+            if row.get("Serial number") != d["serial"] or (row.get("USB ID") or uid) != uid:
+                continue
+            if row.get("Result") == "PASS":
+                found = row
+            elif row.get("Result") == "FAIL":
+                found = None
+        if not found:
+            return None
+        try:
+            when = datetime.datetime.strptime(found.get("Completed", ""), "%Y-%m-%d %H:%M:%S")
+        except ValueError:
+            when = None
+        return {"cert_id": found.get("Certificate", ""), "when": when, "pdf": found.get("PDF", "")}
+
     # ---------------------------------------------------------- labels
     def label_info(self, d, r):
         known = MODELS.get(f"{d['vid']}:{d['pid']}")
         model = r.get("model_in") or ((f"{known[1]} ({known[2]})" if known[2] else known[1]) if known else d["product"])
         brand = d["brand"].split(" (")[0]
         name = model if brand.split()[0].lower() in model.lower() else f"{brand} {model}"
-        last = r.get("last_cert") or self.cfg.get("cert_last", {}).get(d["key"])
         info = {"name": name, "model_number": self.model_number(d),
                 "serial": d["serial"] or r.get("serial_in") or "",
                 "date": datetime.date.today().strftime("%m/%d/%Y")}
+        last = r.get("last_cert")                          # made in this session
+        prior = None if last else self.prior_pass(d)
         if last:
-            info["result"] = f"Tested {last[2]}"
-            info["cert_id"] = last[0]
+            info["result"], info["cert_id"] = f"Tested {last[2]}", last[0]
+        elif prior:                                        # tested before: its own date, not today's
+            info["result"], info["cert_id"] = "Tested PASS", prior["cert_id"]
+            if prior["when"]:
+                info["date"] = prior["when"].strftime("%m/%d/%Y")
         return info
 
     def label_print(self, d, info):

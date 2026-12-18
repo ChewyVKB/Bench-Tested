@@ -105,8 +105,19 @@ HIDIOCGFEATURE = lambda size: ioc(0x07, size)    # noqa: E731
 HIDIOCSFEATURE = lambda size: ioc(0x06, size)    # noqa: E731
 
 
+CHARGE_CHECK = "Charges on the cable"
+CHARGE_WAIT = 30         # seconds on the cable without charging before the check fails
+
+
 def battery(d, addr=None):
-    """Battery percent and whether it's charging, from the cable or over Bluetooth - or None.
+    """(percent, charging) - see battery_status."""
+    b = battery_status(d, addr)
+    return (b[0], b[1] == "Charging") if b else None
+
+
+def battery_status(d, addr=None):
+    """(percent, status) - status as Linux reports it: Charging, Discharging, Full, Not charging -
+    from the cable or over Bluetooth, or None.
     Linux names the battery after the unit's serial number when it reports one over HID, and
     after the HID device otherwise (hid-0003:05AC:0267.0012-battery), so a battery that sits
     under this unit's USB device counts too. Never one from another device."""
@@ -120,7 +131,7 @@ def battery(d, addr=None):
             continue
         cap = read_file(p + "/capacity")
         if cap.isdigit():
-            return int(cap), read_file(p + "/status") == "Charging"
+            return int(cap), read_file(p + "/status")
     return None
 
 
@@ -189,6 +200,33 @@ class KeyboardMixin:
         self.kb_state = {}
         self.kb_watch = None
         GLib.timeout_add_seconds(5, self.kb_battery_tick)    # the level can show up a moment late
+        self.charge_seen = {}        # (key, plug) -> when it was first seen on the cable
+        GLib.timeout_add_seconds(3, self.charge_tick)
+
+    def charge_tick(self):
+        """Magic Keyboards and Mice on the cable: does the battery charge? Charging - or full - is
+        a pass; still not charging after CHARGE_WAIT seconds is a fail. Unplugged sooner, no result."""
+        now = time.time()
+        for d in self.devices:
+            if d["category"] not in ("keyboard", "mouse") or d.get("via") == "bluetooth" or \
+                    d.get("plug") == "bluetooth" or self.cert_is_tool(d["key"]):
+                continue
+            since = self.charge_seen.setdefault((d["key"], d.get("plug")), now)
+            r = self.cert_rec(d["key"], create=False)
+            if r and r["marks"].get(CHARGE_CHECK, ("",))[0] == "pass":
+                continue
+            b = battery_status(d)
+            if not b:
+                continue
+            cap, status = b
+            if status == "Charging":
+                self.cert_mark(d, CHARGE_CHECK, "pass", f"Charging on the cable at {cap}%")
+            elif status in ("Full", "Not charging") and cap >= 95:
+                self.cert_mark(d, CHARGE_CHECK, "pass", f"Full ({cap}%) on the cable")
+            elif now - since > CHARGE_WAIT and (not r or CHARGE_CHECK not in r["marks"]):
+                self.cert_mark(d, CHARGE_CHECK, "fail", f"Not charging after {CHARGE_WAIT} s on the cable "
+                               f"({cap}%, {status.lower() or 'no status'}) - check the port and the cable")
+        return True
 
     def kb_sub_text(self, d):
         sub = f"Serial {d['serial'] or '?'}  ·  USB id {d['vid']}:{d['pid']}"

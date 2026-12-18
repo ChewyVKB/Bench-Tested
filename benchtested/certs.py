@@ -179,6 +179,8 @@ class CertMixin:
         if r.get("last_cert"):
             return      # a certificate was already made for this unit - don't add an automatic one on top
         d = d or r.get("dev")
+        if d and self.prior_pass(d):
+            return      # it passed before (e.g. plugged in again just to print its label)
         if not d or not self.ccfg.get("auto_close", True):
             return
         r["auto"] = True
@@ -625,8 +627,21 @@ class CertMixin:
 
     # ---------------------------------------------------------- UI: the bar under each device page
     def build_cert_bar(self):
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        # a unit that already passed: say so, and offer its label - no need to test it again
+        self.cb_prior = Gtk.InfoBar()
+        self.cb_prior.set_message_type(Gtk.MessageType.INFO)
+        self.cb_prior_lbl = lbl("", wrap=True)
+        self.cb_prior.get_content_area().add(self.cb_prior_lbl)
+        b = self.cb_prior.add_button("Print label", 1)
+        b.get_style_context().add_class("suggested-action")
+        self.cb_prior.add_button("Open certificate", 2)
+        self.cb_prior.connect("response", self.on_cert_prior)
+        self.cb_prior.set_no_show_all(True)
+        outer.pack_start(self.cb_prior, False, False, 0)
         bar = Gtk.Box(spacing=8)
         bar.set_border_width(8)
+        outer.pack_start(bar, False, False, 0)
         self.cb_tag_lbl = lbl("<b>Asset tag</b>", markup=True)
         bar.pack_start(self.cb_tag_lbl, False, False, 0)
         self.cb_tag = Gtk.Entry()
@@ -669,8 +684,8 @@ class CertMixin:
         self.cb_make.get_style_context().add_class("suggested-action")
         self.cb_make.connect("clicked", lambda *_: self.cert_dialog())
         bar.pack_start(self.cb_make, False, False, 0)
-        self.cert_bar = bar
-        return bar
+        self.cert_bar = outer
+        return outer
 
     def on_cert_tag_typed(self, entry):
         if self._loading:
@@ -700,6 +715,30 @@ class CertMixin:
         d = self.current()
         if d:
             self.label_set_printer(d, w.get_active())
+
+    def on_cert_prior(self, _bar, resp):
+        d = self.current()
+        if not d:
+            return
+        if resp == 1:
+            self.label_button()
+        elif resp == 2:
+            prior = self.prior_pass(d)
+            if prior and os.path.exists(prior["pdf"]):
+                run(["xdg-open", prior["pdf"]], timeout=5)
+
+    def cert_prior_refresh(self, d, r):
+        prior = self.prior_pass(d)
+        if prior:
+            when = prior["when"].strftime("%B %-d, %Y") if prior["when"] else "before"
+            self.cb_prior_lbl.set_markup(
+                f"<b>✓ Already tested - passed on {GLib.markup_escape_text(when)}</b> "
+                f"(certificate {GLib.markup_escape_text(prior['cert_id'])}). No need to test it again: "
+                "print its label, or test it again to make a new certificate.")
+            self.cb_prior.show()
+            self.cb_prior.get_content_area().show_all()
+        else:
+            self.cb_prior.hide()
 
     def cert_open_last(self):
         d = self.current()
@@ -734,6 +773,7 @@ class CertMixin:
             w.set_visible(self.cert_needs_serial(d))
         last = r["last_cert"] or self.cfg.get("cert_last", {}).get(d["key"])
         self.cb_open.set_visible(bool(last) and not (is_asset or is_lp))
+        self.cert_prior_refresh(d, r) if not (is_asset or is_lp) else self.cb_prior.hide()
         if is_lp:
             self.cb_status.set_text("This is the label printer: product labels print here.")
             return False
@@ -867,6 +907,8 @@ class CertMixin:
                 fresh = self.cert_rec(d["key"])           # a re-test starts a new record
                 fresh["last_cert"], fresh["plug"], fresh["dev"] = last, d.get("plug"), dict(d)
                 self.cert_bar_refresh()
+                if d["category"] == "mouse" and self.mm_info(d).get("bt_addr"):
+                    self.mm_finish(d)                     # done with it: unpair it right away
         else:
             dlg.destroy()
 

@@ -237,7 +237,7 @@ When a Mac renames a Magic Keyboard (*John's Magic Keyboard*), the name is store
 3. **Keys:** press every key. Each one lights up on the key map. While the page is open the keyboard doesn't type anywhere else.
 4. Unplug the keyboard and switch it off and on. Its Bluetooth is off while the cable is in, so the new name is used from then on.
 
-The certificate shows the name the keyboard had when it was tested and the name it has now, and whether every key worked. Magic Keyboards don't need an asset tag: the certificate goes by the serial number.
+The certificate shows the name the keyboard had when it was tested and the name it has now, whether every key worked, and **Charges on the cable**: the keyboard has to report charging (or full) within 30 seconds on the cable. Magic Mice get the same check while they're on the cable. Magic Keyboards don't need an asset tag: the certificate goes by the serial number.
 
 ---
 
@@ -258,7 +258,7 @@ A Magic Mouse sends no clicks or touches over its cable, so it's tested over Blu
    - run a finger over the touch area; the map fills in where it was touched
 
    While the page is open the mouse moves the dot instead of the pointer, so its clicks stay out of the way.
-5. Create the certificate, then click **Done - unpair it**. The mouse drops off the list.
+5. Create the certificate. The mouse is unpaired by itself and drops off the list. (**Done - unpair it** unpairs it without a certificate.)
 
 > If **Connect** can't find the mouse, plug it into the cable for a moment, unplug it and switch it off and on. A mouse that was paired before only becomes visible again after that.
 >
@@ -352,6 +352,8 @@ Tested PASS  |  12/18/2026  |  BT-20261218-004
 ```
 
 **Set up once:** plug in a Dymo with 30251 / 30252 / 30320 address labels, open its page and tick **Use as label printer** in the bar under it. (If no label printer is picked when a label is needed, the app asks which Dymo to use.) The label printer then moves to **Bench - always plugged in** at the bottom of the device list, with the asset tag scanner: it gets no certificate, it has no tick box, so **Tick all printers** leaves it out, and its test buttons are greyed out. Untick the box to test it like any other printer.
+
+**Already tested?** A unit whose serial number already has a passing certificate shows **✓ Already tested - passed on …** above the bar. Click **Print label** there: no need to test it again. The label carries the original certificate's number and date. Units with only incomplete certificates, or that failed after passing, are treated as new.
 
 **Printing:**
 - **Magic Keyboards and Magic Mice** print their label by themselves when you create their certificate.
