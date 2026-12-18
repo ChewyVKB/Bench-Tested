@@ -5,6 +5,7 @@ All notable changes to Bench Tested are listed here.
 ## [Unreleased]
 
 ### Added
+- Magic Keyboards: the **battery level** (and whether it's charging) shows under the keyboard's name, like the Magic Mice, and goes on the certificate. Batteries Linux names after the USB device instead of the serial number are found too, for mice as well.
 - **Product labels** on a Dymo: make, model, model number (the A number for Apple gear), serial number with a barcode, and the result and number of the unit's last certificate, so whoever lists the unit can tell what it is. Made for 30251 / 30252 / 30320 address labels.
   - tick **Use as label printer** on a Dymo's page (the app offers the Dymo that's plugged in the first time a label is needed)
   - Magic Keyboards and Magic Mice get their label by themselves when their certificate is made; every device page has a **Print label** button, also for reprints

@@ -18,7 +18,7 @@ from .common import *  # noqa: F401,F403
 from .labels import factory_name
 from .gtkutil import GLib, Gtk, Pango, dim, lbl
 from .inputdev import InputWatcher
-from .keyboard import NAME_MAX, NameAccess, PangoCairo
+from .keyboard import NAME_MAX, NameAccess, PangoCairo, battery  # noqa: F401  (battery: certs uses it from here)
 
 try:
     from gi.repository import Gio
@@ -71,16 +71,6 @@ def bt_event_nodes(addr):
         if read_file(ev + "/device/uniq").lower() == want:
             nodes.append("/dev/input/" + os.path.basename(ev))
     return sorted(nodes)
-
-
-def battery(d, addr=None):
-    """Battery percent and whether it's charging, from the cable or over Bluetooth."""
-    for ident in filter(None, (d.get("serial"), addr and addr.lower())):
-        for p in glob.glob(f"/sys/class/power_supply/hid-{ident}-battery*"):
-            cap = read_file(p + "/capacity")
-            if cap.isdigit():
-                return int(cap), read_file(p + "/status") == "Charging"
-    return None
 
 
 # ------------------------------------------------------------------ Bluetooth (BlueZ)

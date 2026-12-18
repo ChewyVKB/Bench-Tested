@@ -418,8 +418,11 @@ class CertMixin:
         return sig, []
 
     def _cert_keyboard(self, d, r, device, details, add, marks):
-        from .keyboard import all_keys
+        from .keyboard import all_keys, battery
         s = self.kb_info(d)
+        bat = battery(d)
+        if bat:
+            details.append(("Battery", f"{bat[0]}%" + (" (charging)" if bat[1] else "")))
         n = s.get("name") or {}
         if n.get("address"):
             details.append(("Bluetooth address", n["address"]))

@@ -232,7 +232,7 @@ When a Mac renames a Magic Keyboard (*John's Magic Keyboard*), the name is store
 
 **Steps**
 
-1. Click the keyboard in the list. **Bluetooth name** shows the name it uses, with a ⚠ if it isn't the factory name.
+1. Click the keyboard in the list. **Bluetooth name** shows the name it uses, with a ⚠ if it isn't the factory name. The line under its name shows the battery level.
 2. Click **Reset name to "Magic Keyboard"** (the button shows the model's own factory name). To use a different name, type it and click **Set this name**.
 3. **Keys:** press every key. Each one lights up on the key map. While the page is open the keyboard doesn't type anywhere else.
 4. Unplug the keyboard and switch it off and on. Its Bluetooth is off while the cable is in, so the new name is used from then on.

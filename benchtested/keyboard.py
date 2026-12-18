@@ -105,6 +105,25 @@ HIDIOCGFEATURE = lambda size: ioc(0x07, size)    # noqa: E731
 HIDIOCSFEATURE = lambda size: ioc(0x06, size)    # noqa: E731
 
 
+def battery(d, addr=None):
+    """Battery percent and whether it's charging, from the cable or over Bluetooth - or None.
+    Linux names the battery after the unit's serial number when it reports one over HID, and
+    after the HID device otherwise (hid-0003:05AC:0267.0012-battery), so a battery that sits
+    under this unit's USB device counts too. Never one from another device."""
+    base = os.path.realpath(d["sysdir"]) + "/" if d.get("sysdir") else None
+    idents = [i for i in (d.get("serial"), addr and addr.lower()) if i]
+    for p in sorted(glob.glob("/sys/class/power_supply/hid-*")):
+        name = os.path.basename(p)
+        mine = any(name.startswith(f"hid-{i}-battery") for i in idents) or \
+            (base and os.path.realpath(p + "/device").startswith(base))
+        if not mine:
+            continue
+        cap = read_file(p + "/capacity")
+        if cap.isdigit():
+            return int(cap), read_file(p + "/status") == "Charging"
+    return None
+
+
 class NameAccess:
     """Reads and writes the Bluetooth name of a Magic Keyboard or Magic Mouse over the cable."""
 
@@ -169,6 +188,20 @@ class KeyboardMixin:
     def keyboard_init(self):
         self.kb_state = {}
         self.kb_watch = None
+        GLib.timeout_add_seconds(5, self.kb_battery_tick)    # the level can show up a moment late
+
+    def kb_sub_text(self, d):
+        sub = f"Serial {d['serial'] or '?'}  ·  USB id {d['vid']}:{d['pid']}"
+        bat = battery(d)
+        if bat:
+            sub += f"  ·  battery {bat[0]}%" + (" (charging)" if bat[1] else "")
+        return sub
+
+    def kb_battery_tick(self):
+        d = self.current()
+        if d and d["category"] == "keyboard":
+            self.k_sub.set_text(self.kb_sub_text(d))
+        return True
 
     def kb_info(self, d):
         s = self.kb_state.get(d["key"])
@@ -244,7 +277,7 @@ class KeyboardMixin:
 
     def keyboard_select(self, d):
         self.k_title.set_markup(f"<big><b>{GLib.markup_escape_text(display_name(d))}</b></big>")
-        self.k_sub.set_text(f"Serial {d['serial'] or '?'}  ·  USB id {d['vid']}:{d['pid']}")
+        self.k_sub.set_text(self.kb_sub_text(d))
         self.k_reset.set_label(f"Reset name to “{factory_name(d)}”")
         s = self.kb_info(d)
         self.kb_read_name(d)
