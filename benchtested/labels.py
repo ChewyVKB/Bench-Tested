@@ -13,12 +13,36 @@ from .printers import model_key, queue_sizes, resolve_size
 # Device types whose label prints by itself after their certificate is made
 AUTO_LABEL = {"keyboard", "mouse"}
 
-# Model numbers printed on the unit (not reported over USB), by USB id. Others are asked for
-# once and remembered for that USB id.
-MODEL_NUMBERS = {
-    "05ac:0267": "A1644",     # Magic Keyboard
-    "05ac:0269": "A1657",     # Magic Mouse 2
+# Apple's model (A) number printed on the unit - it isn't reported over USB - and the model's
+# full name, by USB id. The ids are Linux's (drivers/hid/hid-ids.h); the A numbers are matched
+# to them by model and year. The first Magic Mouse (A1296, 2009) isn't here: it runs on AA
+# batteries and has no port, so it's never on the cable. Ids not listed are asked for once and
+# remembered.
+MODELS = {
+    # Magic Mouse: the 2015 Lightning model launched as "Magic Mouse 2" (Apple's spec page now
+    # calls it just "Magic Mouse", and units report either). All are named "Magic Mouse", the
+    # 2024 USB-C model "Magic Mouse (USB-C)", on the label and as the Bluetooth name they're
+    # reset to, so every unit of a model ends up with the same name.
+    "05ac:0269": ("A1657", "Magic Mouse", ""),
+    "05ac:0323": ("A3204", "Magic Mouse (USB-C)", ""),
+    # Magic Keyboard: the same - the model's plain name, "(USB-C)" for the 2024 USB-C models.
+    # The A number tells the Lightning generations apart.
+    "05ac:0267": ("A1644", "Magic Keyboard", ""),                                    # 2015
+    "05ac:026c": ("A1843", "Magic Keyboard with Numeric Keypad", ""),                # 2017
+    "05ac:029c": ("A2450", "Magic Keyboard", ""),                                    # 2021
+    "05ac:029a": ("A2449", "Magic Keyboard with Touch ID", ""),                      # 2021
+    "05ac:029f": ("A2520", "Magic Keyboard with Touch ID and Numeric Keypad", ""),   # 2021
+    "05ac:0320": ("A3203", "Magic Keyboard (USB-C)", ""),                            # 2024
+    "05ac:0321": ("A3118", "Magic Keyboard with Touch ID (USB-C)", ""),
+    "05ac:0322": ("A3119", "Magic Keyboard with Touch ID and Numeric Keypad (USB-C)", ""),
 }
+MODEL_NUMBERS = {uid: m[0] for uid, m in MODELS.items()}
+
+
+def factory_name(d):
+    """The name a unit's Bluetooth name is reset to: its model's name, or what it reports."""
+    m = MODELS.get(f"{d['vid']}:{d['pid']}")
+    return m[1] if m else d["product"]
 
 BAR_IN, BAR_SHORT = 1.5, 2.0     # how a bar is trimmed by one printer dot (see label_ops)
 
@@ -146,7 +170,8 @@ class LabelMixin:
 
     # ---------------------------------------------------------- labels
     def label_info(self, d, r):
-        model = r.get("model_in") or d["product"]
+        known = MODELS.get(f"{d['vid']}:{d['pid']}")
+        model = r.get("model_in") or ((f"{known[1]} ({known[2]})" if known[2] else known[1]) if known else d["product"])
         brand = d["brand"].split(" (")[0]
         name = model if brand.split()[0].lower() in model.lower() else f"{brand} {model}"
         last = r.get("last_cert") or self.cfg.get("cert_last", {}).get(d["key"])

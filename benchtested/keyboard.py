@@ -19,6 +19,7 @@ once it's unplugged and switched off and on."""
 import fcntl
 
 from .common import *  # noqa: F401,F403
+from .labels import factory_name
 from .gtkutil import GLib, Gtk, Pango, dim, lbl
 
 try:
@@ -244,7 +245,7 @@ class KeyboardMixin:
     def keyboard_select(self, d):
         self.k_title.set_markup(f"<big><b>{GLib.markup_escape_text(display_name(d))}</b></big>")
         self.k_sub.set_text(f"Serial {d['serial'] or '?'}  ·  USB id {d['vid']}:{d['pid']}")
-        self.k_reset.set_label(f"Reset name to “{d['product']}”")
+        self.k_reset.set_label(f"Reset name to “{factory_name(d)}”")
         s = self.kb_info(d)
         self.kb_read_name(d)
         self.kb_listen(d)
@@ -262,7 +263,7 @@ class KeyboardMixin:
             s["name"], s["err"] = None, str(e)
         if s["name"] and s["name_at_start"] is None:
             s["name_at_start"] = s["name"]["now"]
-            if s["name"]["now"] != d["product"]:
+            if s["name"]["now"] != factory_name(d):
                 self.log(f"[{short_name(d)}] this keyboard calls itself “{s['name']['now']}” over Bluetooth")
 
     def kb_name_text(self, d):
@@ -274,7 +275,7 @@ class KeyboardMixin:
             return "Can't read the name: " + GLib.markup_escape_text(s["err"])
         if not s["name"]:
             return "Reading the name…"
-        n, factory = s["name"], d["product"]
+        n, factory = s["name"], factory_name(d)
         esc = GLib.markup_escape_text
         now, pending = n["now"], n["set"]
         if pending is not None and pending != now:
@@ -296,7 +297,7 @@ class KeyboardMixin:
     def kb_rename(self, d, name):
         if not d or d["category"] != "keyboard":
             return
-        name = (name or "").strip() or d["product"]
+        name = (name or "").strip() or factory_name(d)
         self.task(d, self._kb_rename, d, name)
 
     def _kb_rename(self, d, name):
@@ -313,7 +314,7 @@ class KeyboardMixin:
         was = cur["set"] if cur["set"] is not None else cur["now"]
         self.log(f"Bluetooth name changed from “{was or '(blank)'}” to “{new}”. Unplug the keyboard and "
                  "switch it off and on to start using it.")
-        self.cert_mark(d, "Bluetooth name reset" if new == d["product"] else "Bluetooth name changed", "pass",
+        self.cert_mark(d, "Bluetooth name reset" if new == factory_name(d) else "Bluetooth name changed", "pass",
                        f"“{was or '(blank)'}” → “{new}”")
 
         def _done():

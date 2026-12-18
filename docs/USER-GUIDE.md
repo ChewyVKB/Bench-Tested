@@ -336,7 +336,7 @@ You can override the result in the dialog. The certificate then shows that the t
 
 When a certificate is created, a desktop notification shows its number, result and asset tag; the PDF isn't opened (you can turn that back on with the gear icon). Click **Certificates** in the toolbar to open the folder, or **Open last** under a device page to open that unit's latest certificate.
 
-The certificate dialog also has a **Model number** box, for the number printed on the unit (the A number on Apple gear, e.g. *A1657*). It's remembered for every unit with the same USB id, and goes on the certificate and the product label.
+The certificate dialog also has a **Model number** box, for the number printed on the unit (the A number on Apple gear, e.g. *A1657*). It's remembered for every unit with the same USB id, and goes on the certificate and the product label. Apple's Magic Mice and Magic Keyboards are already known, from the original Lightning models to the 2024 USB-C ones.
 
 ---
 

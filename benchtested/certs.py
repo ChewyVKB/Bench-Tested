@@ -8,7 +8,7 @@ import socket
 
 from .common import *  # noqa: F401,F403
 from .gtkutil import GdkPixbuf, GLib, Gtk, dim, lbl
-from .labels import AUTO_LABEL
+from .labels import AUTO_LABEL, factory_name
 
 try:
     from . import certpdf
@@ -428,8 +428,8 @@ class CertMixin:
         final = n.get("set") if n.get("set") is not None else n.get("now")
         if final is not None:
             details.append(("Bluetooth name now", final or "(blank)"))
-            add("Bluetooth name is the factory name", final == d["product"],
-                "" if final == d["product"] else f"It's “{final or '(blank)'}” - reset it before selling")
+            add("Bluetooth name is the factory name", final == factory_name(d),
+                "" if final == factory_name(d) else f"It's “{final or '(blank)'}” - reset it before selling")
         total, done = self.kb_counts(d)
         missing = [lab for lab, codes in all_keys(d) if not s["seen"] & set(codes)]
         add("All keys work", True if done == total else (False if done else None),
@@ -447,8 +447,8 @@ class CertMixin:
         final = self.mm_final_name(s)
         if final is not None:
             details.append(("Bluetooth name now", final or "(blank)"))
-            add("Bluetooth name is the factory name", final == d["product"],
-                "" if final == d["product"] else f"It's “{final or '(blank)'}” - reset it before selling")
+            add("Bluetooth name is the factory name", final == factory_name(d),
+                "" if final == factory_name(d) else f"It's “{final or '(blank)'}” - reset it before selling")
         bat = battery(d, s.get("bt_addr"))
         if bat:
             details.append(("Battery", f"{bat[0]}%"))

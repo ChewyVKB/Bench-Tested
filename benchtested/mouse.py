@@ -15,6 +15,7 @@ import fcntl
 import struct
 
 from .common import *  # noqa: F401,F403
+from .labels import factory_name
 from .gtkutil import GLib, Gtk, Pango, dim, lbl
 from .inputdev import InputWatcher
 from .keyboard import NAME_MAX, NameAccess, PangoCairo
@@ -429,7 +430,7 @@ class MouseMixin:
 
     def mouse_select(self, d):
         self.m_title.set_markup(f"<big><b>{GLib.markup_escape_text(display_name(d))}</b></big>")
-        self.m_reset.set_label(f"Reset name to “{d['product']}”")
+        self.m_reset.set_label(f"Reset name to “{factory_name(d)}”")
         if d.get("via") != "bluetooth":
             self.mm_read_name(d)
         else:
@@ -448,7 +449,7 @@ class MouseMixin:
             s["addr"] = s["name"]["address"]
             if s["name_at_start"] is None:
                 s["name_at_start"] = s["name"]["now"]
-                if s["name"]["now"] != d["product"]:
+                if s["name"]["now"] != factory_name(d):
                     self.log(f"[{short_name(d)}] this mouse calls itself “{s['name']['now']}” over Bluetooth")
 
     def mm_final_name(self, s):
@@ -460,7 +461,7 @@ class MouseMixin:
     def mm_name_text(self, d):
         s = self.mm_info(d)
         esc = GLib.markup_escape_text
-        factory = d["product"]
+        factory = factory_name(d)
         if s["err"] == "noperm":
             return ("No permission to read the mouse's name. Run <b>./install.sh</b> again (it adds access "
                     "for Apple devices on the cable), then unplug and replug the mouse.")
@@ -497,7 +498,7 @@ class MouseMixin:
     def mm_rename(self, d, name):
         if not d or d["category"] != "mouse" or d.get("via") == "bluetooth":
             return
-        name = (name or "").strip() or d["product"]
+        name = (name or "").strip() or factory_name(d)
         self.task(d, self._mm_rename, d, name)
 
     def _mm_rename(self, d, name):
@@ -512,7 +513,7 @@ class MouseMixin:
         was = cur["set"] if cur["set"] is not None else cur["now"]
         self.log(f"Bluetooth name changed from “{was or '(blank)'}” to “{new}”. It's used once the mouse is "
                  "unplugged and switched off and on.")
-        self.cert_mark(d, "Bluetooth name reset" if new == d["product"] else "Bluetooth name changed", "pass",
+        self.cert_mark(d, "Bluetooth name reset" if new == factory_name(d) else "Bluetooth name changed", "pass",
                        f"“{was or '(blank)'}” → “{new}”")
 
         def _done():
@@ -579,7 +580,7 @@ class MouseMixin:
         s["bt"] = "connected"
         self.log(f"Connected over Bluetooth as “{name or '(blank)'}”")
         if name is not None:
-            ok = name == d["product"]
+            ok = name == factory_name(d)
             self.cert_mark(d, "Bluetooth name heard over the air", "pass" if ok else "fail", f"“{name or '(blank)'}”")
         GLib.idle_add(self._mm_connected, key)
 

@@ -180,7 +180,23 @@ Testing is done over Bluetooth with BlueZ over D-Bus:
 
 - **Drawn as PostScript** (`labels.py`) at the driver's page size for the label, sent with `lp` to the label printer's CUPS queue (set up like any Dymo), at `DymoPrintDensity=Medium` and `DymoPrintQuality=Text`.
 - **The barcode** is Code 128 of the serial number, at a whole number of printer dots per module (4 at 300 dpi on an address label). Every edge is snapped to the dot grid, counted from the end of the page the dots start at. Off the grid, Ghostscript's rasteriser gives each bar an extra dot and each gap one less. Bars are also drawn one dot thin (bar width reduction), because the thermal head's heat spreads them. Measured at 300 dpi: bars of 3/7/11 dots, gaps of 5/9/13.
-- **Model numbers** aren't reported over USB: a small table by USB id (`05ac:0267` A1644, `05ac:0269` A1657), and the ones typed in, saved by USB id in the settings.
+- **Model numbers** aren't reported over USB. `MODELS` in `labels.py` gives the A number and model name for each Apple USB id. The ids are Linux's (`drivers/hid/hid-ids.h`); the A numbers are matched to them by model and year. Numbers typed in are saved by USB id in the settings.
+
+  | USB id | A number | Name (label and Bluetooth name) |
+  |---|---|---|
+  | `05ac:0269` | A1657 | Magic Mouse (Lightning, 2015; units report "Magic Mouse" or "Magic Mouse 2") |
+  | `05ac:0323` | A3204 | Magic Mouse (USB-C) |
+  | `05ac:0267` | A1644 | Magic Keyboard (2015) |
+  | `05ac:026c` | A1843 | Magic Keyboard with Numeric Keypad (2017) |
+  | `05ac:029c` | A2450 | Magic Keyboard (2021) |
+  | `05ac:029a` | A2449 | Magic Keyboard with Touch ID (2021) |
+  | `05ac:029f` | A2520 | Magic Keyboard with Touch ID and Numeric Keypad (2021) |
+  | `05ac:0320` | A3203 | Magic Keyboard (USB-C) |
+  | `05ac:0321` | A3118 | Magic Keyboard with Touch ID (USB-C) |
+  | `05ac:0322` | A3119 | Magic Keyboard with Touch ID and Numeric Keypad (USB-C) |
+
+  The first Magic Mouse (A1296, 2009) runs on AA batteries and has no port, so it never appears.
+- **Reset name.** A Magic Keyboard or Magic Mouse in the table is reset to its model's name above, not the name it reports, so every unit of a model ends up named the same.
 - **Bench devices** (the label printer and the asset tag scanner) are units of the bench, not under test: no record, no certificate, listed last under their own heading.
 
 ## Settings and files
