@@ -16,6 +16,7 @@ Technical notes for the curious, and for anyone adding support for a new device.
 - [Signature pads](#signature-pads)
 - [Cameras and conference hubs](#cameras-and-conference-hubs)
 - [Test certificates](#test-certificates)
+- [Product labels](#product-labels)
 - [Settings and files](#settings-and-files)
 - [Adding a new device type](#adding-a-new-device-type)
 
@@ -45,6 +46,7 @@ Bench-Tested/
 │   ├── mouse.py              # Apple Magic Mice: Bluetooth pairing, clicks, scrolling, touch
 │   ├── camera.py             # cameras and conference hubs
 │   ├── certs.py              # per-unit test records, asset tags, certificate dialogs
+│   ├── labels.py             # product labels on the bench Dymo, model numbers
 │   └── certpdf.py            # the certificate PDF (ReportLab)
 ├── 70-bench-tested.rules     # udev rule (mic and pad access)
 ├── install.sh / uninstall.sh
@@ -173,6 +175,13 @@ Testing is done over Bluetooth with BlueZ over D-Bus:
 - **Data** is collected when the certificate is made, from what each device page already knows: the Zebra's `^HH` configuration reply, scanner hits, mic levels and buttons, scanned pages, pen strokes and camera results. When a unit is unplugged, a copy is taken before its page forgets it, so an automatic certificate still has everything.
 - **PDF** (`certpdf.py`) is drawn with ReportLab, so no GTK is needed. The signature is drawn as vector strokes, and the asset tag is printed as Code 128.
 - **Register.** One CSV row per certificate, including the SHA-256 hash of the PDF.
+
+## Product labels
+
+- **Drawn as PostScript** (`labels.py`) at the driver's page size for the label, sent with `lp` to the label printer's CUPS queue (set up like any Dymo), at `DymoPrintDensity=Medium` and `DymoPrintQuality=Text`.
+- **The barcode** is Code 128 of the serial number, at a whole number of printer dots per module (4 at 300 dpi on an address label). Every edge is snapped to the dot grid, counted from the end of the page the dots start at. Off the grid, Ghostscript's rasteriser gives each bar an extra dot and each gap one less. Bars are also drawn one dot thin (bar width reduction), because the thermal head's heat spreads them. Measured at 300 dpi: bars of 3/7/11 dots, gaps of 5/9/13.
+- **Model numbers** aren't reported over USB: a small table by USB id (`05ac:0267` A1644, `05ac:0269` A1657), and the ones typed in, saved by USB id in the settings.
+- **Bench devices** (the label printer and the asset tag scanner) are units of the bench, not under test: no record, no certificate, listed last under their own heading.
 
 ## Settings and files
 

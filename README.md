@@ -41,6 +41,8 @@
 
 Several devices can be tested at the same time. Only the device that's busy is locked.
 
+**Product labels.** A Dymo kept on the bench prints a label for each unit, with its make, model, model number (the A number for Apple gear) and serial number with a barcode, so whoever lists it can tell what it is. See [Product labels](docs/USER-GUIDE.md#product-labels).
+
 **Test certificates.** Every unit gets a PDF certificate with its asset tag, make, model, serial number, everything the device reports about itself, each test result and a timestamped activity log, plus a line in a register spreadsheet. See [Test certificates](docs/USER-GUIDE.md#test-certificates).
 
 ## Quick start

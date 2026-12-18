@@ -5,6 +5,12 @@ All notable changes to Bench Tested are listed here.
 ## [Unreleased]
 
 ### Added
+- **Product labels** on a Dymo: make, model, model number (the A number for Apple gear), serial number with a barcode, and the result and number of the unit's last certificate, so whoever lists the unit can tell what it is. Made for 30251 / 30252 / 30320 address labels.
+  - tick **Use as label printer** on a Dymo's page (the app offers the Dymo that's plugged in the first time a label is needed)
+  - Magic Keyboards and Magic Mice get their label by themselves when their certificate is made; every device page has a **Print label** button, also for reprints
+  - the barcode's bars sit exactly on the printer's dots and are one dot thin, so the thermal head's spread doesn't close the gaps
+- **Model number** box in the certificate dialog, remembered for every unit with the same USB id and shown on the certificate and the label. The Magic Keyboard (A1644) and Magic Mouse 2 (A1657) are known; for other Apple models the app asks once.
+- **Bench section** at the bottom of the device list for the label printer and the asset tag scanner, which stay plugged in. They get no certificate, the label printer has no tick box (so **Tick all printers** and **Print checked** leave it out), and its test buttons are greyed out.
 - **Apple Magic Mice** (Magic Mouse 2). The mouse sends no clicks or touches over its cable, so the app reads its Bluetooth address and name over the cable, then pairs that one mouse over Bluetooth to test it:
   - **Reset name** puts the factory name back; the name the mouse broadcasts is confirmed over Bluetooth
   - checks for left and right click, scrolling in all four directions, two-finger swipes left and right, and moving the mouse in all four directions

@@ -18,6 +18,7 @@ Step-by-step instructions for testing every type of device Bench Tested supports
 - [Apple Magic Mice](#apple-magic-mice)
 - [Cameras and conference hubs](#cameras-and-conference-hubs)
 - [Test certificates](#test-certificates)
+- [Product labels](#product-labels)
 - [Where your proof is saved](#where-your-proof-is-saved)
 - [A suggested routine for resale testing](#a-suggested-routine-for-resale-testing)
 
@@ -334,6 +335,28 @@ You can override the result in the dialog. The certificate then shows that the t
 - The register: `certificate-register.csv` in the same folder, one row per certificate. It opens in Google Sheets or Excel, and each row includes a SHA-256 fingerprint of its PDF, so a changed PDF can be spotted.
 
 When a certificate is created, a desktop notification shows its number, result and asset tag; the PDF isn't opened (you can turn that back on with the gear icon). Click **Certificates** in the toolbar to open the folder, or **Open last** under a device page to open that unit's latest certificate.
+
+The certificate dialog also has a **Model number** box, for the number printed on the unit (the A number on Apple gear, e.g. *A1657*). It's remembered for every unit with the same USB id, and goes on the certificate and the product label.
+
+---
+
+## Product labels
+
+A label for each unit, so whoever lists it can tell what it is, and track it by serial number when it has no asset tag:
+
+```
+Apple Magic Mouse                 A1657
+SN CC203761Q3SJ2XFA4
+||||||||||| serial barcode |||||||||||
+Tested PASS  |  12/18/2026  |  BT-20261218-004
+```
+
+**Set up once:** plug in a Dymo with 30251 / 30252 / 30320 address labels, open its page and tick **Use as label printer** in the bar under it. (If no label printer is picked when a label is needed, the app asks which Dymo to use.) The label printer then moves to **Bench - always plugged in** at the bottom of the device list, with the asset tag scanner: it gets no certificate, it has no tick box, so **Tick all printers** leaves it out, and its test buttons are greyed out. Untick the box to test it like any other printer.
+
+**Printing:**
+- **Magic Keyboards and Magic Mice** print their label by themselves when you create their certificate.
+- **Any device:** click **Print label** in the bar under its page, also to reprint one. Before a certificate is made, the label shows only the date on its last line.
+- For an Apple model the app doesn't know yet, it asks once for the model number on the bottom of the unit.
 
 ---
 

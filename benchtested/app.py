@@ -12,10 +12,11 @@ from .camera import CameraMixin
 from .certs import CertMixin
 from .keyboard import KeyboardMixin
 from .mouse import MouseMixin
+from .labels import LabelMixin
 
 
 class App(PrinterMixin, BarcodeMixin, MicMixin, DocScanMixin, SigPadMixin, CameraMixin, CertMixin,
-          KeyboardMixin, MouseMixin, Gtk.Window if Gtk else object):
+          KeyboardMixin, MouseMixin, LabelMixin, Gtk.Window if Gtk else object):
     def __init__(self):
         super().__init__(title=APP_TITLE)
         self.set_default_size(1040, 760)
@@ -309,10 +310,11 @@ class App(PrinterMixin, BarcodeMixin, MicMixin, DocScanMixin, SigPadMixin, Camer
 
     def update_sensitivity(self):
         cur_busy = self.selected_key in self.busy_keys
+        is_lp = bool(self.selected_key) and self.selected_key == self.ccfg.get("label_printer")
         for w in self.page_widgets:
-            w.set_sensitive(not cur_busy)
+            w.set_sensitive(not cur_busy and not is_lp)       # the label printer isn't tested
         self.b_clean.set_sensitive(not self.busy_keys and not self.global_busy)
-        printers = [d for d in self.devices if d["category"] == "printer"]
+        printers = [d for d in self.devices if d["category"] == "printer" and not self.cert_is_tool(d["key"])]
         n = len([d for d in printers if d["key"] in self.checked])
         self.b_batch.set_label(f"Print checked ({n})")
         self.b_batch.set_sensitive(n > 0 and not self.global_busy)
@@ -335,6 +337,8 @@ class App(PrinterMixin, BarcodeMixin, MicMixin, DocScanMixin, SigPadMixin, Camer
     # ============================================================ device list
     def refresh_devices(self):
         devs = self.mouse_extend(scan_usb())
+        # the label printer and asset tag scanner stay plugged in: listed last, apart from units under test
+        devs = [d for d in devs if not self.cert_is_tool(d["key"])] + [d for d in devs if self.cert_is_tool(d["key"])]
         sig = [(d["key"], d["lp"], d["category"], d.get("plug")) for d in devs]
         if sig != self.dev_sig:
             old_plug = next((d.get("plug") for d in self.devices if d["key"] == self.selected_key), None)
@@ -370,7 +374,8 @@ class App(PrinterMixin, BarcodeMixin, MicMixin, DocScanMixin, SigPadMixin, Camer
     def row_header(self, row, before):
         cat = getattr(row, "category", None)
         if before is None or getattr(before, "category", None) != cat:
-            h = lbl(f"<small><b>{CATEGORY_TITLES.get(cat, '').upper()}</b></small>", markup=True)
+            title = "Bench - always plugged in" if cat == "bench" else CATEGORY_TITLES.get(cat, "")
+            h = lbl(f"<small><b>{title.upper()}</b></small>", markup=True)
             h.set_margin_top(10 if before is not None else 2)
             h.set_margin_bottom(2)
             h.set_margin_start(6)
@@ -390,11 +395,12 @@ class App(PrinterMixin, BarcodeMixin, MicMixin, DocScanMixin, SigPadMixin, Camer
             key = d["key"]
             row = Gtk.ListBoxRow()
             row.key = key
-            row.category = d["category"]
+            bench = self.cert_is_tool(key)
+            row.category = "bench" if bench else d["category"]
             box = Gtk.Box(spacing=8)
             box.set_border_width(6)
             check = None
-            if d["category"] == "printer":
+            if d["category"] == "printer" and not bench:
                 check = Gtk.CheckButton()
                 check.set_active(key in self.checked)
                 check.set_tooltip_text("Include in 'Print checked'")
@@ -408,7 +414,9 @@ class App(PrinterMixin, BarcodeMixin, MicMixin, DocScanMixin, SigPadMixin, Camer
             texts.pack_start(lbl(f"<b>{GLib.markup_escape_text(display_name(d))}</b>",
                                  markup=True), False, False, 0)
             sub = (f"SN {d['serial']}" if d["serial"] else "no serial") + \
-                  (f"  ·  {d['lp']}" if d["brand"] == "Zebra" and d["lp"] else "")
+                  (f"  ·  {d['lp']}" if d["brand"] == "Zebra" and d["lp"] else "") + \
+                  ("  ·  label printer" if key == self.ccfg.get("label_printer") else
+                   "  ·  asset tag scanner" if bench else "")
             texts.pack_start(dim(lbl(sub)), False, False, 0)
             status = lbl(self.row_status.get(key, ""))
             texts.pack_start(status, False, False, 0)
@@ -453,7 +461,7 @@ class App(PrinterMixin, BarcodeMixin, MicMixin, DocScanMixin, SigPadMixin, Camer
         self.update_sensitivity()
 
     def toggle_all(self):
-        keys = {d["key"] for d in self.devices if d["category"] == "printer"}
+        keys = {d["key"] for d in self.devices if d["category"] == "printer" and not self.cert_is_tool(d["key"])}
         all_on = keys and keys <= self.checked
         for _key, (check, _s, _st) in self.row_ui.items():
             if check is not None:

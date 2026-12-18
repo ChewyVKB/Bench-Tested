@@ -492,7 +492,7 @@ class PrinterMixin:
         return self.opts(d).get("dsize") or self.cfg.get("dymo_size_model", {}).get(model_key(d))
 
     def print_checked(self):
-        devs = [d for d in self.devices if d["key"] in self.checked]
+        devs = [d for d in self.devices if d["key"] in self.checked and not self.cert_is_tool(d["key"])]
         if not devs:
             return
         busy = [d for d in devs if d["key"] in self.busy_keys]

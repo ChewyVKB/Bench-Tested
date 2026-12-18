@@ -8,6 +8,7 @@ import socket
 
 from .common import *  # noqa: F401,F403
 from .gtkutil import GdkPixbuf, GLib, Gtk, dim, lbl
+from .labels import AUTO_LABEL
 
 try:
     from . import certpdf
@@ -103,7 +104,7 @@ class CertMixin:
 
     def cert_note(self, prefix, text):
         key = self.cert_key_for_log(prefix, text)
-        if not key or key == self.ccfg.get("asset_scanner"):
+        if not key or self.cert_is_tool(key):
             return
         r = self.cert_rec(key)
         self._touch(r)
@@ -173,7 +174,7 @@ class CertMixin:
 
     def cert_auto_close(self, key, d=None):
         r = self.cert_recs.pop(key, None)
-        if not r or not self.cert_touched(r) or key == self.ccfg.get("asset_scanner"):
+        if not r or not self.cert_touched(r) or self.cert_is_tool(key):
             return
         if r.get("last_cert"):
             return      # a certificate was already made for this unit - don't add an automatic one on top
@@ -198,7 +199,7 @@ class CertMixin:
         return d["category"] not in NO_ASSET_TAG
 
     def cert_needs_serial(self, d):
-        return not d["serial"] and d["key"] != self.ccfg.get("asset_scanner")
+        return not d["serial"] and not self.cert_is_tool(d["key"])
 
     def cert_asset_scanned(self, text):
         """A scan meant for the certificate: the asset tag, or - when that box has the
@@ -239,12 +240,16 @@ class CertMixin:
         """Put the cursor in the Asset tag box when it's still empty, so scanning the tag
         is the first thing that happens - not on scanner pages, where scans are tests."""
         d = self.current()
-        if not d or d["category"] == "scanner" or d["key"] == self.ccfg.get("asset_scanner") or \
+        if not d or d["category"] == "scanner" or self.cert_is_tool(d["key"]) or \
                 not self.cert_uses_asset(d):
             return False
         if not self.cert_rec(d["key"])["asset"]:
             self.cb_tag.grab_focus()
         return False
+
+    def cert_is_tool(self, key):
+        """The asset tag scanner and the label printer are part of the bench, not units under test."""
+        return key in (self.ccfg.get("asset_scanner"), self.ccfg.get("label_printer"))
 
     def cert_set_asset_scanner(self, d, on):
         if on:
@@ -256,6 +261,8 @@ class CertMixin:
             self.ccfg.pop("asset_scanner")
             self.log(f"[{short_name(d)}] is a normal scanner again.")
         save_config(self.cfg)
+        self.dev_sig = None              # move it to (or out of) the Bench part of the list
+        self.refresh_devices()
         self.cert_bar_refresh()
 
     # ---------------------------------------------------------- what goes on the certificate
@@ -267,6 +274,8 @@ class CertMixin:
             else ("Serial number", d["serial"])
         device = [("Device type", TYPE_NAMES.get(cat, cat)), ("Make", d["brand"]), model, serial,
                   ("USB ID", f"{d['vid']}:{d['pid']}")]
+        if self.model_number(d):
+            device.insert(3, ("Model number", self.model_number(d)))
         details, checks, required, sig, images = list(usb_extra(d)), [], [], None, []
         if r.get("model_in"):
             details.insert(0, ("Model name reported over USB", d.get("usb_product") or d["product"]))
@@ -641,6 +650,14 @@ class CertMixin:
                                        "testing, instead of counting as test scans")
         self.cb_asset.connect("toggled", self.on_cert_asset_toggle)
         bar.pack_start(self.cb_asset, False, False, 0)
+        self.cb_lp = Gtk.CheckButton(label="Use as label printer")
+        self.cb_lp.set_tooltip_text("Product labels (make, model and serial number) print on this Dymo")
+        self.cb_lp.connect("toggled", self.on_cert_lp_toggle)
+        bar.pack_start(self.cb_lp, False, False, 0)
+        self.cb_label = Gtk.Button(label="Print label")
+        self.cb_label.set_tooltip_text("Print a label with this unit's make, model and serial number")
+        self.cb_label.connect("clicked", lambda *_: self.label_button())
+        bar.pack_start(self.cb_label, False, False, 0)
         self.cb_open = Gtk.Button(label="Open last")
         self.cb_open.set_tooltip_text("Open this device's last certificate")
         self.cb_open.connect("clicked", lambda *_: self.cert_open_last())
@@ -674,6 +691,13 @@ class CertMixin:
         if d:
             self.cert_set_asset_scanner(d, w.get_active())
 
+    def on_cert_lp_toggle(self, w):
+        if self._loading:
+            return
+        d = self.current()
+        if d:
+            self.label_set_printer(d, w.get_active())
+
     def cert_open_last(self):
         d = self.current()
         last = d and (self.cert_rec(d["key"])["last_cert"] or self.cfg.get("cert_last", {}).get(d["key"]))
@@ -689,6 +713,10 @@ class CertMixin:
         self._loading = True
         self.cb_asset.set_visible(d["category"] == "scanner")
         self.cb_asset.set_active(is_asset)
+        is_lp = d["key"] == self.ccfg.get("label_printer")
+        self.cb_lp.set_visible(self.label_printer_capable(d))
+        self.cb_lp.set_active(is_lp)
+        self.cb_label.set_visible(not (is_asset or is_lp))
         r = self.cert_rec(d["key"])
         if self.cb_tag.get_text().strip() != r["asset"]:
             self.cb_tag.set_text(r["asset"])
@@ -696,13 +724,16 @@ class CertMixin:
             self.cb_serial.set_text(r["serial_in"])
         self._loading = False
         for w in (self.cb_tag_lbl, self.cb_tag, self.cb_make):
-            w.set_visible(not is_asset)
+            w.set_visible(not (is_asset or is_lp))
         for w in (self.cb_tag_lbl, self.cb_tag):
-            w.set_visible(not is_asset and self.cert_uses_asset(d))
+            w.set_visible(not (is_asset or is_lp) and self.cert_uses_asset(d))
         for w in (self.cb_serial_lbl, self.cb_serial):
             w.set_visible(self.cert_needs_serial(d))
         last = r["last_cert"] or self.cfg.get("cert_last", {}).get(d["key"])
-        self.cb_open.set_visible(bool(last) and not is_asset)
+        self.cb_open.set_visible(bool(last) and not (is_asset or is_lp))
+        if is_lp:
+            self.cb_status.set_text("This is the label printer: product labels print here.")
+            return False
         if is_asset:
             self.cb_status.set_text("This is the asset tag scanner: while Bench Tested is the active window, "
                                     "its scans fill in the asset tag of the device you're testing.")
@@ -742,6 +773,12 @@ class CertMixin:
         grid.attach(lbl("Model:"), 0, 1, 1, 1)
         grid.attach(model, 1, 1, 1, 1)
         row = 2
+        num = Gtk.Entry(text=self.model_number(d))
+        num.set_placeholder_text("e.g. A1657 - printed on the unit" if self.wants_model_number(d) else "Optional")
+        num.set_tooltip_text("Goes on the certificate and the label; remembered for every unit with this USB id")
+        grid.attach(lbl("Model number:"), 0, row, 1, 1)
+        grid.attach(num, 1, row, 1, 1)
+        row += 1
         serial = None
         if not d["serial"]:
             serial = Gtk.Entry(text=r["serial_in"])
@@ -808,6 +845,7 @@ class CertMixin:
                 r["serial_in"] = serial.get_text().strip()
             r["notes"] = notes.get_text().strip()
             r["result"] = result.get_active_id() or "auto"
+            self.set_model_number(d, num.get_text())
             dlg.destroy()
             if not r["asset"] and self.cert_uses_asset(d):
                 ask = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
@@ -819,6 +857,8 @@ class CertMixin:
                     return
             path = self.cert_create(d, r)
             if path:
+                if d["category"] in AUTO_LABEL:
+                    self.label_print(d, self.label_info(d, r))
                 last = r["last_cert"]
                 del self.cert_recs[d["key"]]
                 fresh = self.cert_rec(d["key"])           # a re-test starts a new record
